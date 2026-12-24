@@ -166,3 +166,13 @@ Icons are inline SVG in `src/components/Icon.jsx` (no icon library, to keep the 
 - [ ] Works in light and dark mode, and via keyboard.
 
 Thank you for keeping DoxDock honest. 🌿
+
+### Adding a language
+
+Copy src/i18n/en.js to a new locale module and translate its values.
+Tool metadata in each meta.js is the English catalog for cards and headers.
+Use keys like 'invert-image.name', 'invert-image.description' and optionally
+'invert-image.notes' to override those values, as in hi.js. Register a lazy
+import in LanguageProvider.jsx and a native language option in App.jsx.
+In components use const { t } = useLanguage() and t('key'). Missing entries
+fall back to English. Test switching without a reload, offline use and search.

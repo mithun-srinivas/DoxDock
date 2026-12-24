@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/context.js'
 import { useState, useEffect, useRef } from 'react'
 import Icon from './Icon.jsx'
 import { cx } from '../lib/format.js'
@@ -5,10 +6,11 @@ import { searchOperations } from '../registry/registry.js'
 
 // Cmd/Ctrl+K command palette to jump between operations.
 export default function CommandPalette({ open, onClose, onSelect }) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef(null)
-  const results = searchOperations(query)
+  const results = searchOperations(query, t)
 
   useEffect(() => {
     if (!open) return
@@ -77,13 +79,13 @@ export default function CommandPalette({ open, onClose, onSelect }) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Jump to a tool…"
+            placeholder={t('jump')}
             className="w-full bg-transparent py-3.5 text-sm text-slate-900 outline-none ring-0 placeholder:text-slate-400 focus:outline-none focus:ring-0 focus-visible:ring-0 dark:text-slate-100"
           />
         </div>
         <ul className="max-h-80 overflow-y-auto p-2">
           {results.length === 0 && (
-            <li className="px-3 py-6 text-center text-sm text-slate-500">No matching tools.</li>
+            <li className="px-3 py-6 text-center text-sm text-slate-500">{t('none')}</li>
           )}
           {results.map((op, i) => (
             <li key={op.id}>
@@ -99,10 +101,10 @@ export default function CommandPalette({ open, onClose, onSelect }) {
                 <Icon name={op.icon} className="h-4 w-4 flex-shrink-0 text-brand-600 dark:text-brand-300" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">
-                    {op.name}
+                    {t(`${op.id}.name`, op.name)}
                   </span>
                   <span className="block truncate text-xs text-slate-500 dark:text-slate-400">
-                    {op.description}
+                    {t(`${op.id}.description`, op.description)}
                   </span>
                 </span>
               </button>

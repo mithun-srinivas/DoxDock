@@ -1,3 +1,4 @@
+import { useLanguage } from './i18n/context.js'
 import { Suspense, useEffect, useState, useCallback } from 'react'
 import Sidebar from './components/Sidebar.jsx'
 import CommandPalette from './components/CommandPalette.jsx'
@@ -65,6 +66,7 @@ function useRouteSelection() {
 }
 
 export default function App() {
+  const { t, locale, setLocale } = useLanguage()
   const [theme, setTheme] = useTheme()
   const [activeId, select] = useRouteSelection()
   const [paletteOpen, setPaletteOpen] = useState(false)
@@ -141,7 +143,7 @@ export default function App() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
             <Icon name={activeOp.icon} className="h-5 w-5" />
           </span>
-          <span className="font-semibold tracking-tight">{activeOp.name}</span>
+          <span className="font-semibold tracking-tight">{t(`${activeOp.id}.name`, activeOp.name)}</span>
           <span className="ml-1 hidden sm:block"><PrivacyBadge compact /></span>
           <div className="ml-auto">
             <ThemeToggle theme={theme} setTheme={setTheme} />
@@ -149,7 +151,7 @@ export default function App() {
         </header>
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-5xl px-4 py-6 sm:px-6">
-            <Suspense fallback={<Progress message="Loading tool…" />}>
+            <Suspense fallback={<Progress message={t('loading')} />}>
               {Component && <Component key={activeOp.id} />}
             </Suspense>
           </div>
@@ -164,7 +166,7 @@ export default function App() {
         <div className="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-brand-900/40 backdrop-blur-sm">
           <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-brand-400 bg-white/90 px-12 py-10 shadow-2xl dark:bg-slate-900/90">
             <Icon name="upload" className="h-10 w-10 text-brand-500" />
-            <p className="text-lg font-semibold text-brand-700 dark:text-brand-300">Drop your file anywhere</p>
+            <p className="text-lg font-semibold text-brand-700 dark:text-brand-300">{t('drop')}</p>
           </div>
         </div>
       )}
@@ -192,13 +194,17 @@ export default function App() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-white">
             <Icon name="layers" className="h-5 w-5" />
           </span>
-          <span className="text-lg font-bold tracking-tight">DoxDock</span>
+          <span className="hidden text-lg font-bold tracking-tight sm:inline">DoxDock</span>
         </a>
         <div className="ml-2 hidden md:block">
           <PrivacyBadge />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <OSCodeNavBadge />
+          <select aria-label="Language / भाषा" className="min-w-0 rounded border bg-transparent px-1 py-1 text-sm" value={locale} onChange={(e) => setLocale(e.target.value)}>
+            <option value="en">English</option>
+            <option value="hi">हिन्दी</option>
+          </select>
+          <div className="hidden xl:block"><OSCodeNavBadge /></div>
           <a
             href="ideology.html"
             target="_blank"
@@ -207,7 +213,7 @@ export default function App() {
             title="Why DoxDock exists — a letter to our users"
           >
             <Icon name="shieldCheck" className="h-4 w-4 text-brand-500" />
-            <span className="hidden sm:inline">Ideology</span>
+            <span className="hidden sm:inline">{t('ideology')}</span>
           </a>
           <a
             href="https://github.com/mithun-srinivas/DoxDock"
@@ -263,8 +269,8 @@ export default function App() {
                       <Icon name={activeOp.icon} className="h-6 w-6" />
                     </span>
                     <div>
-                      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{activeOp.name}</h1>
-                      <p className="text-sm text-slate-500 dark:text-slate-400">{activeOp.description}</p>
+                      <h1 className="text-xl font-bold tracking-tight sm:text-2xl">{t(`${activeOp.id}.name`, activeOp.name)}</h1>
+                      <p className="text-sm text-slate-500 dark:text-slate-400">{t(`${activeOp.id}.description`, activeOp.description)}</p>
                     </div>
                   </div>
                   <div className="mt-3 md:hidden">
@@ -272,14 +278,14 @@ export default function App() {
                   </div>
                   {activeOp.notes && (
                     <div className="mt-4">
-                      <Note type="warning" title="Good to know">
-                        {activeOp.notes}
+                      <Note type="warning" title={t('note')}>
+                        {t(`${activeOp.id}.notes`, activeOp.notes)}
                       </Note>
                     </div>
                   )}
                 </div>
 
-                <Suspense fallback={<Progress message="Loading tool…" />}>
+                <Suspense fallback={<Progress message={t('loading')} />}>
                   {Component && <Component key={activeOp.id} />}
                 </Suspense>
               </>
@@ -290,12 +296,11 @@ export default function App() {
 
           <footer className="mx-auto max-w-3xl space-y-2 px-4 pb-10 pt-4 text-xs text-slate-400 sm:px-6">
             <p>
-              DoxDock processes everything on your device. No file you open is ever uploaded — the
-              app makes zero network requests at runtime. Open source under the MIT license.
+              {t('footer')}
             </p>
             <p className="flex items-center gap-3">
               <span className="flex items-center gap-1.5">
-                Supported by
+                {t('support')}
                 <a
                   href="https://github.com/OSCode-Community"
                   target="_blank"
@@ -314,7 +319,7 @@ export default function App() {
                 className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-300"
               >
                 <Icon name="github" className="h-3.5 w-3.5" />
-                Star us on GitHub ★
+                {t('star')}
               </a>
             </p>
           </footer>

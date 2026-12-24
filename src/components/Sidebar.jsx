@@ -1,11 +1,13 @@
+import { useLanguage } from '../i18n/context.js'
 import { useState } from 'react'
 import Icon from './Icon.jsx'
 import { cx } from '../lib/format.js'
 import { groupedOperations, searchOperations } from '../registry/registry.js'
 
 export default function Sidebar({ activeId, onSelect, onOpenPalette }) {
+  const { t } = useLanguage()
   const [query, setQuery] = useState('')
-  const results = searchOperations(query)
+  const results = searchOperations(query, t)
   const groups = groupedOperations(results)
 
   return (
@@ -17,25 +19,25 @@ export default function Sidebar({ activeId, onSelect, onOpenPalette }) {
           className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-500 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
         >
           <Icon name="search" className="h-4 w-4" />
-          <span>Search tools…</span>
+          <span>{t('find')}</span>
           <kbd className="ml-auto hidden rounded border border-slate-300 px-1.5 py-0.5 text-[10px] font-medium text-slate-400 dark:border-slate-600 sm:inline">
             ⌘K
           </kbd>
         </button>
         <label className="sr-only" htmlFor="sidebar-filter">
-          Filter tools
+          {t('filter')}
         </label>
         <input
           id="sidebar-filter"
           type="search"
-          placeholder="Filter…"
+          placeholder={t('filterHint')}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="field-input mt-2"
         />
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 pb-4" aria-label="Operations">
+      <nav className="flex-1 overflow-y-auto px-2 pb-4" aria-label={t('nav')}>
         {!query && (
           <button
             type="button"
@@ -49,11 +51,11 @@ export default function Sidebar({ activeId, onSelect, onOpenPalette }) {
             )}
           >
             <Icon name="home" className={cx('h-4 w-4 flex-shrink-0', activeId == null ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400')} />
-            <span>Home</span>
+            <span>{t('home')}</span>
           </button>
         )}
         {groups.length === 0 && (
-          <p className="px-3 py-4 text-sm text-slate-500">No tools match “{query}”.</p>
+          <p className="px-3 py-4 text-sm text-slate-500">{t('none')}</p>
         )}
         {groups.map((group, gi) => (
           <div
@@ -64,7 +66,7 @@ export default function Sidebar({ activeId, onSelect, onOpenPalette }) {
             )}
           >
             <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400 dark:text-slate-500">
-              {group.label}
+              {t(group.id, group.label)}
             </p>
             <ul className="space-y-0.5">
               {group.ops.map((op) => (
@@ -87,7 +89,7 @@ export default function Sidebar({ activeId, onSelect, onOpenPalette }) {
                         activeId === op.id ? 'text-brand-600 dark:text-brand-300' : 'text-slate-400',
                       )}
                     />
-                    <span className="truncate">{op.name}</span>
+                    <span className="truncate">{t(`${op.id}.name`, op.name)}</span>
                   </button>
                 </li>
               ))}

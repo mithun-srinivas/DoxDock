@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/context.js'
 import { useRef, useState, useCallback, useId } from 'react'
 import Icon from './Icon.jsx'
 import Note from './Note.jsx'
@@ -29,6 +30,7 @@ export default function Dropzone({
   hint,
   className,
 }) {
+  const { t } = useLanguage()
   const inputRef = useRef(null)
   const [dragging, setDragging] = useState(false)
   const [picked, setPicked] = useState([])
@@ -110,7 +112,7 @@ export default function Dropzone({
       <div>
         <p className="font-medium text-slate-700 dark:text-slate-200">{label}</p>
         <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-          …or paste one from the clipboard
+          {t('paste')}
         </p>
         {hint && (
           <p id={`${id}-hint`} className="mt-1 text-sm text-slate-500 dark:text-slate-400">

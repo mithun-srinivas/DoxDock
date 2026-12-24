@@ -1,7 +1,9 @@
+import { useLanguage } from '../i18n/context.js'
 import { formatBytes, percentChange } from '../lib/format.js'
 
 // Reusable before/after size display for compression-type operations.
 export default function SizeCompare({ before, after }) {
+  const { t } = useLanguage()
   if (before == null || after == null) return null
   const change = percentChange(before, after)
   const smaller = change > 0
@@ -9,14 +11,14 @@ export default function SizeCompare({ before, after }) {
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg bg-slate-50 p-4 dark:bg-slate-800/60">
       <div>
         <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          Before
+          {t('before')}
         </p>
         <p className="text-lg font-semibold tabular-nums">{formatBytes(before)}</p>
       </div>
       <div className="text-slate-400">→</div>
       <div>
         <p className="text-xs uppercase tracking-wide text-slate-500 dark:text-slate-400">
-          After
+          {t('after')}
         </p>
         <p className="text-lg font-semibold tabular-nums">{formatBytes(after)}</p>
       </div>
