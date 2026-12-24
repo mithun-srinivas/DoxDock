@@ -17,12 +17,7 @@ self.addEventListener('fetch', (event) => {
           shares.delete(token)
           resolve()
         }, 60000)
-        shares.set(token, (port) => {
-          clearTimeout(timer)
-          shares.delete(token)
-          port.postMessage(files[0])
-          resolve()
-        })
+        shares.set(token, { file: files[0], timer, resolve })
       })
       target.searchParams.set('share', token)
       return { done }
@@ -35,8 +30,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(response.then(() => Response.redirect(target, 303)))
 })
 self.addEventListener('message', (event) => {
+  if (event.origin !== self.location.origin || event.source?.type !== 'window') return
   if (event.data?.type !== 'claim-share' || !event.ports[0]) return
-  const claim = shares.get(event.data.token)
-  if (claim) claim(event.ports[0])
-  else event.ports[0].postMessage(null)
+  const { token } = event.data
+  if (typeof token !== 'string' || !/^[0-9a-f-]{36}$/.test(token)) return
+  const share = shares.get(token)
+  if (share) {
+    shares.delete(token)
+    clearTimeout(share.timer)
+    share.resolve()
+  }
+  event.ports[0].postMessage(share?.file ?? null)
 })
