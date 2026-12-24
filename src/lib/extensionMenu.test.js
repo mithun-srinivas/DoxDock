@@ -1,11 +1,12 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest'
+import config from '../../playwright.config.mjs'
 import { getOperation } from '../registry/registry.js'
 
 let installed, click, claim
 const menu = vi.fn()
 const open = vi.fn()
 const executeScript = vi.fn(({ func, args }) => func(...args).then((result) => [{ result }]))
-const origin = 'https://example.test'
+const { origin } = new URL(config.use.baseURL)
 const page = 'chrome-extension://test/index.html'
 beforeEach(async () => {
   vi.resetModules()
@@ -48,7 +49,10 @@ it('uses cache-only reads and opens the picker on a miss', async () => {
 it('never fetches remote links or requests controlled by another service worker', async () => {
   vi.stubGlobal('navigator', { serviceWorker: { controller: {} } })
   vi.stubGlobal('caches', { match: vi.fn() })
-  for (const url of [origin + '/a.pdf', 'https://other.test/b.pdf']) {
+  const other = new URL('/b.pdf', origin)
+  other.port = String(Number(other.port) + 1)
+  expect(other.origin).not.toBe(origin)
+  for (const url of [origin + '/a.pdf', other.href]) {
     await click({ menuItemId: 'pdf-to-images', linkUrl: url }, { id: 1 })
   }
   expect(fetch).not.toHaveBeenCalled()
