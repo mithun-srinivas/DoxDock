@@ -75,12 +75,12 @@ export function groupedOperations(list = operations) {
 }
 
 /** Simple fuzzy-ish search over name/description/category. */
-export function searchOperations(query) {
+export function searchOperations(query, t) {
   const q = query.trim().toLowerCase()
   if (!q) return operations
   const terms = q.split(/\s+/)
   return operations.filter((op) => {
-    const hay = `${op.name} ${op.description} ${op.category}`.toLowerCase()
+    const hay = `${op.name} ${op.description} ${op.category} ${t?.(`${op.id}.name`, "") ?? ""} ${t?.(`${op.id}.description`, "") ?? ""}`.toLowerCase()
     return terms.every((t) => hay.includes(t))
   })
 }

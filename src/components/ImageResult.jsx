@@ -1,3 +1,4 @@
+import { useLanguage } from '../i18n/context.js'
 import { useEffect, useState } from 'react'
 import Icon from './Icon.jsx'
 import SizeCompare from './SizeCompare.jsx'
@@ -7,6 +8,7 @@ import { formatBytes } from '../lib/format.js'
 // Shows a produced image with a download button, and (when before/after sizes
 // are supplied) the reusable size-compare bar.
 export default function ImageResult({ result }) {
+  const { t } = useLanguage()
   const [url, setUrl] = useState(null)
   useEffect(() => {
     if (!result?.blob) return
@@ -28,7 +30,7 @@ export default function ImageResult({ result }) {
         <div className="flex flex-wrap items-center gap-3 p-3">
           <button type="button" className="btn-primary" onClick={() => downloadBlob(blob, filename, blob.type)}>
             <Icon name="download" className="h-4 w-4" />
-            Download
+            {t('download')}
           </button>
           <span className="text-xs text-slate-400">
             {filename} · {formatBytes(blob.size)}
