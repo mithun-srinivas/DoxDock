@@ -173,3 +173,11 @@ Proudly supported by the **[OSCode Community](https://github.com/OSCode-Communit
 ## License
 
 [MIT](LICENSE) © 2026 Mithun Srinivas
+
+### Opening shared files
+
+Install the PWA and let it finish caching. On systems that support file share
+targets, share one PDF, JPEG, PNG or WebP to DoxDock and choose a suggested
+tool. The service worker handles the POST locally and discards unclaimed files
+after one minute. If the app is missing from the share sheet, open a tool
+and browse, paste or drop the file instead.
