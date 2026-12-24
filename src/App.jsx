@@ -14,6 +14,8 @@ import { useLocalStorage } from './hooks/useLocalStorage.js'
 import { useSeo } from './hooks/useSeo.js'
 import { getOperation } from './registry/registry.js'
 import { emitFileDrop } from './lib/fileDropBus.js'
+import SharePicker from './components/SharePicker.jsx'
+import { receiveShare, SharedFile } from './lib/share.js'
 
 // Inside a browser extension (chrome-extension://…) a path like "/merge-pdfs"
 // is a real file lookup, so it 404s on reload. There we use hash routing, which
@@ -74,6 +76,12 @@ export default function App() {
   const [isDragging, setIsDragging] = useState(false)
   const [collapsed, setCollapsed] = useLocalStorage('doxdock:sidebarCollapsed', false)
 
+  const [share, setShare] = useState()
+  useEffect(() => {
+    receiveShare()?.then(setShare)
+  }, [])
+  const [handoff, setHandoff] = useState(null)
+
   const activeOp = activeId ? getOperation(activeId) : null
 
   useSeo(activeOp)
@@ -128,8 +136,23 @@ export default function App() {
   }, [])
 
   const handleSelect = (id) => {
+    setShare(undefined)
+    setHandoff(null)
     select(id)
     setMobileNavOpen(false)
+  }
+
+  const openShared = (id, file) => {
+    handleSelect(id)
+    // Dropzone consumes the file once, after the lazy tool mounts.
+    setHandoff({
+      id,
+      take() {
+        const result = file
+        file = null
+        return result
+      },
+    })
   }
 
   const Component = activeOp?.Component
@@ -262,7 +285,7 @@ export default function App() {
         <main className="min-w-0 flex-1 overflow-y-auto">
           <div className={`mx-auto px-4 py-6 sm:px-6 sm:py-8 ${activeOp ? 'max-w-3xl' : 'max-w-6xl'}`}>
             {activeOp ? (
-              <>
+              <SharedFile.Provider value={handoff?.id === activeId ? handoff : null}>
                 <div className="mb-6">
                   <div className="flex items-center gap-3">
                     <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300">
@@ -288,7 +311,9 @@ export default function App() {
                 <Suspense fallback={<Progress message={t('loading')} />}>
                   {Component && <Component key={activeOp.id} />}
                 </Suspense>
-              </>
+              </SharedFile.Provider>
+            ) : share !== undefined ? (
+              <SharePicker received={share} onChoose={openShared} onCancel={() => handleSelect(null)} />
             ) : (
               <Home onSelect={handleSelect} onOpenPalette={() => setPaletteOpen(true)} />
             )}

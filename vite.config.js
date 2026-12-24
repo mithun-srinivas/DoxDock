@@ -41,6 +41,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       // Precache everything the app needs, including the pdf.js worker and wasm.
       workbox: {
+        importScripts: ['share-target.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,wasm,onnx,gz}'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         // Never fall back to the network for navigations — offline-first.
@@ -57,6 +58,14 @@ export default defineConfig({
         display: 'standalone',
         start_url: '.',
         scope: '.',
+        share_target: {
+          action: './share',
+          method: 'POST',
+          enctype: 'multipart/form-data',
+          params: {
+            files: [{ name: 'file', accept: ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'] }],
+          },
+        },
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

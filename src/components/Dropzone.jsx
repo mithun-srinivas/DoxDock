@@ -5,6 +5,7 @@ import Note from './Note.jsx'
 import { cx, formatBytes } from '../lib/format.js'
 import { useFileDrop } from '../hooks/useFileDrop.js'
 import { usePasteFiles } from '../hooks/usePasteFiles.js'
+import { useSharedFile } from '../lib/share.js'
 
 // Past this, a browser-side job is slow enough (and memory-hungry enough) to be
 // worth a heads-up before the user waits on it. Advisory only — nothing here
@@ -49,6 +50,8 @@ export default function Dropzone({
     },
     [onFiles, multiple],
   )
+
+  useSharedFile(handleFiles)
 
   const onDrop = useCallback(
     (e) => {
