@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { unzipSync } from 'fflate'
 import { buildEpub } from './epub.js'
 
@@ -246,6 +246,44 @@ describe('buildEpub', () => {
     const opf = decoder.decode(files['OEBPS/package.opf'])
 
     expect(opf).toMatch(/<dc:identifier id="pub-id">urn:uuid:[^<]+<\/dc:identifier>/)
+  })
+
+  it('generates a UUID v4 using cryptographically secure random values', async () => {
+    const getRandomValues = vi.fn((bytes) => {
+      bytes.fill(0)
+      return bytes
+    })
+
+    vi.stubGlobal('crypto', { getRandomValues })
+
+    try {
+      const { files } = await getArchive({
+        chapters: [{ title: 'Introduction', blocks: [] }],
+      })
+
+      const opf = decoder.decode(files['OEBPS/package.opf'])
+
+      expect(opf).toContain(
+        '<dc:identifier id="pub-id">urn:uuid:00000000-0000-4000-8000-000000000000</dc:identifier>',
+      )
+      expect(getRandomValues).toHaveBeenCalledOnce()
+    } finally {
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it('rejects identifier generation when secure randomness is unavailable', async () => {
+    vi.stubGlobal('crypto', {})
+
+    try {
+      await expect(
+        buildEpub({
+          chapters: [{ title: 'Introduction', blocks: [] }],
+        }),
+      ).rejects.toThrow('Secure random number generation is unavailable.')
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   it('rejects an empty chapter list', async () => {
