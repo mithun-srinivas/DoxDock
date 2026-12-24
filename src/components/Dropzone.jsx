@@ -3,6 +3,7 @@ import { useRef, useState, useCallback, useId } from 'react'
 import Icon from './Icon.jsx'
 import Note from './Note.jsx'
 import { cx, formatBytes } from '../lib/format.js'
+import { useExtensionFile } from '../hooks/useExtensionFile.js'
 import { useFileDrop } from '../hooks/useFileDrop.js'
 import { usePasteFiles } from '../hooks/usePasteFiles.js'
 
@@ -67,12 +68,18 @@ export default function Dropzone({
     [handleFiles],
   )
   useFileDrop(onWindowFileDrop)
+  const unavailable = useExtensionFile(onWindowFileDrop)
 
   // Same for a clipboard paste, filtered by this tool's `accept`.
   usePasteFiles(handleFiles, accept)
 
   return (
     <>
+    {unavailable && !picked.length && (
+      <Note type="warning" title="No readable local copy">
+        DoxDock cannot download this link. Choose a saved file below. The menu supports local copies up to 16 MB.
+      </Note>
+    )}
     <div
       role="button"
       tabIndex={0}

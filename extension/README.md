@@ -20,8 +20,7 @@ The packager:
   `extension/build/`,
 - writes a Manifest V3 `manifest.json` (with `wasm-unsafe-eval` for the wasm and
   AI tools) and the toolbar icons,
-- adds `background.js`, whose only job is to open the app in a new tab when the
-  toolbar icon is clicked,
+- adds `background.js`, which opens the app from the toolbar or a context menu,
 - strips the PWA service worker (service workers cannot register on a
   `chrome-extension://` page, and the extension is already fully local) and the
   `frame-ancestors` CSP directive (ignored in a meta tag).
@@ -81,3 +80,14 @@ Get them from a Google Cloud project with the Chrome Web Store API enabled. The
 and prints the refresh token. Until these secrets exist, the upload step is
 skipped, so releases never fail. The version comes from `package.json`, which the
 release flow already bumps, so each upload has a fresh version number.
+
+## Open in DoxDock
+
+Right-click a direct PDF, PNG, JPEG or WebP link or image and choose a
+conversion or compression tool. The extension uses contextMenus, activeTab
+and scripting only on a click, without persistent host access. It reads
+same-origin cached files or a canvas-readable image already on screen
+(exported as PNG). Files up to 16 MiB are passed once in memory.
+
+Uncached PDFs, protected frames and cross-origin resources that the page
+cannot read require choosing a saved copy. No network fallback is attempted.
