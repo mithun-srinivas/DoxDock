@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DoxDock · Contributor Badge</title>
+<meta name="description" content="Claim your DoxDock open-source contributor badge — generated entirely in your browser." />
+<link rel="icon" href="/favicon.svg" />
+<style>
+  :root {
+    --page: #0b1018; --panel: #0d141f; --panel-2: #121b28; --line: #1e2a3a;
+    --brand: #10b981; --brand-600: #059669; --mint: #6ee7a8; --sky: #5ea9ff;
+    --text: #e8eef6; --muted: #93a4b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:
+      radial-gradient(900px 500px at 15% -10%, rgba(110,231,168,0.14), transparent 60%),
+      radial-gradient(900px 600px at 100% 0%, rgba(94,169,255,0.12), transparent 55%),
+      var(--page);
+    color: var(--text); min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; padding: 32px 20px 64px;
+  }
+  a { color: var(--mint); }
+  .wordmark { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -0.02em; font-size: 20px; text-decoration: none; color: var(--text); }
+  .wordmark .logo { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, var(--brand-600), var(--brand)); display: grid; place-items: center; }
+  header { width: 100%; max-width: 980px; display: flex; justify-content: space-between; align-items: center; }
+  .ghlink { color: var(--muted); text-decoration: none; font-size: 13px; }
+  .ghlink:hover { color: var(--text); }
+  .hero { text-align: center; margin: 48px 0 8px; max-width: 640px; }
+  .hero .pill { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mint); border: 1px solid rgba(110,231,168,0.3); background: rgba(110,231,168,0.08); padding: 5px 12px; border-radius: 999px; }
+  .hero h1 { font-size: clamp(28px, 5vw, 40px); margin: 18px 0 10px; letter-spacing: -0.02em; }
+  .hero p { color: var(--muted); font-size: 16px; line-height: 1.5; margin: 0; }
+  .claim { margin-top: 28px; width: 100%; max-width: 480px; display: flex; gap: 10px; }
+  .claim input { flex: 1; min-width: 0; background: var(--panel); border: 1px solid var(--line); color: var(--text); border-radius: 12px; padding: 14px 16px; font-size: 15px; outline: none; }
+  .claim input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px rgba(16,185,129,0.25); }
+  .btn { border: none; cursor: pointer; border-radius: 12px; font-size: 15px; font-weight: 700; padding: 14px 20px; color: #042016; background: linear-gradient(135deg, var(--mint), var(--brand)); white-space: nowrap; transition: transform .05s ease, filter .15s ease; }
+  .btn:hover { filter: brightness(1.05); }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); }
+  .status { margin-top: 16px; min-height: 22px; font-size: 14px; color: var(--muted); text-align: center; }
+  .status.err { color: #fca5a5; }
+  .result { margin-top: 36px; width: 100%; max-width: 980px; display: none; }
+  .result.show { display: block; }
+  .badge-wrap { border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--panel); box-shadow: 0 30px 80px rgba(0,0,0,0.45); }
+  .badge-wrap svg { display: block; width: 100%; height: auto; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; justify-content: center; }
+  .actions .btn { font-size: 14px; padding: 11px 16px; }
+  details.snip { margin: 22px auto 0; max-width: 720px; }
+  details.snip summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  details.snip pre { background: #060a10; border: 1px solid var(--line); border-radius: 10px; padding: 14px; overflow: auto; font-size: 12.5px; color: #cbd5e1; margin-top: 10px; }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--brand-600); color: #fff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; opacity: 0; transition: all .25s ease; pointer-events: none; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <a class="wordmark" href="/">
+      <span class="logo">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+      </span>
+      DoxDock
+    </a>
+    <a class="ghlink" href="https://github.com/mithun-srinivas/DoxDock" target="_blank" rel="noopener">github.com/mithun-srinivas/DoxDock ↗</a>
+  </header>
+
+  <section class="hero">
+    <span class="pill">🌿 Open-Source Contributor</span>
+    <h1>Claim your DoxDock contributor badge</h1>
+    <p>Enter your GitHub username to generate a personal badge for the work you shipped — ready to share on LinkedIn, X, your résumé, or your GitHub profile README. Generated entirely in your browser.</p>
+  </section>
+
+  <form class="claim" id="claimForm" autocomplete="off">
+    <input id="username" type="text" placeholder="your-github-username" aria-label="GitHub username" spellcheck="false" />
+    <button class="btn" id="claimBtn" type="submit">Claim badge</button>
+  </form>
+  <div class="status" id="status"></div>
+
+  <section class="result" id="result">
+    <div class="badge-wrap" id="badgeWrap"></div>
+    <div class="actions">
+      <button class="btn" id="dlPng">⬇ Download PNG</button>
+      <button class="btn ghost" id="dlSvg">⬇ SVG</button>
+      <button class="btn ghost" id="shLinkedin">in · Share on LinkedIn</button>
+      <button class="btn ghost" id="shX">𝕏 · Share on X</button>
+      <button class="btn ghost" id="cpText">⧉ Copy post text</button>
+    </div>
+    <details class="snip">
+      <summary>Add it to your GitHub profile README (copy the markdown)</summary>
+      <pre id="mdSnippet"></pre>
+    </details>
+  </section>
+
+  <footer>100% client-side · provably local · your badge is generated in your browser — nothing is uploaded.</footer>
+  <div class="toast" id="toast"></div>
+
+  <script src="/contributor.data.js"></script>
+  <script>
+  const REPO = "mithun-srinivas/DoxDock";
+  const REPO_URL = "https://github.com/mithun-srinivas/DoxDock";
+  const BADGE_URL = "https://doxdock.vercel.app/contributor";
+  const CONTRIBUTORS = Array.isArray(window.__DOXDOCK_CONTRIBUTORS__) ? window.__DOXDOCK_CONTRIBUTORS__ : [];
+
+  const $ = (id) => document.getElementById(id);
+  const statusEl = $("status");
+  function setStatus(msg, isErr) { statusEl.textContent = msg || ""; statusEl.className = "status" + (isErr ? " err" : ""); }
+  function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1800); }
+  function esc(s){ return String(s).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+
+  let current = null;
+
+  function buildSvg({ name, login, avatar, contributions }) {
+    const W = 1200, H = 630;
+    const displayName = name && name.trim() ? name.trim() : login;
+    const contribLine = `${contributions} contribution${contributions === 1 ? "" : "s"} · 2026`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0d141f"/><stop offset="1" stop-color="#070b12"/></linearGradient>
+      <radialGradient id="glowA" cx="18%" cy="8%" r="55%"><stop offset="0" stop-color="#6ee7a8" stop-opacity="0.26"/><stop offset="1" stop-color="#6ee7a8" stop-opacity="0"/></radialGradient>
+      <radialGradient id="glowB" cx="100%" cy="0%" r="60%"><stop offset="0" stop-color="#5ea9ff" stop-opacity="0.22"/><stop offset="1" stop-color="#5ea9ff" stop-opacity="0"/></radialGradient>
+      <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6ee7a8"/><stop offset="1" stop-color="#5ea9ff"/></linearGradient>
+      <clipPath id="avclip"><circle cx="300" cy="315" r="118"/></clipPath>
+    </defs>
+    <rect width="${W}" height="${H}" fill="url(#bg)"/>
+    <rect width="${W}" height="${H}" fill="url(#glowA)"/>
+    <rect width="${W}" height="${H}" fill="url(#glowB)"/>
+    <rect x="12" y="12" width="${W-24}" height="${H-24}" rx="26" fill="none" stroke="#1e2a3a" stroke-width="2"/>
+    <g transform="translate(64,60)">
+      <rect width="46" height="46" rx="13" fill="#059669"/>
+      <g transform="translate(11,11)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></g>
+      <text x="60" y="31" fill="#e8eef6" font-size="30" font-weight="800" letter-spacing="-0.5">DoxDock</text>
+    </g>
+    <g transform="translate(${W-64},70)">
+      <rect x="-300" y="-18" width="300" height="40" rx="20" fill="rgba(110,231,168,0.09)" stroke="rgba(110,231,168,0.32)"/>
+      <text x="-150" y="8" text-anchor="middle" fill="#6ee7a8" font-size="15" font-weight="700" letter-spacing="2.5">OPEN-SOURCE CONTRIBUTOR</text>
+    </g>
+    <circle cx="300" cy="315" r="128" fill="none" stroke="url(#ring)" stroke-width="6"/>
+    <circle cx="300" cy="315" r="118" fill="#0b1018"/>
+    <image href="${avatar}" x="182" y="197" width="236" height="236" clip-path="url(#avclip)" preserveAspectRatio="xMidYMid slice"/>
+    <g transform="translate(470,250)">
+      <text x="0" y="0" fill="#93a4b8" font-size="18" font-weight="600" letter-spacing="1">PROUD CONTRIBUTOR TO DOXDOCK</text>
+      <text x="0" y="60" fill="#ffffff" font-size="60" font-weight="800" letter-spacing="-1.5">${esc(displayName).slice(0,24)}</text>
+      <text x="0" y="104" fill="#6ee7a8" font-size="26" font-family="ui-monospace,Menlo,Consolas,monospace">@${esc(login)}</text>
+      <g transform="translate(0,150)">
+        <rect x="0" y="-26" width="${Math.min(360, 150 + contribLine.length*10)}" height="40" rx="20" fill="rgba(52,211,153,0.1)" stroke="rgba(52,211,153,0.3)"/>
+        <text x="20" y="1" fill="#34d399" font-size="18" font-weight="700">★ ${esc(contribLine)}</text>
+      </g>
+    </g>
+    <g transform="translate(64,${H-54})"><text x="0" y="0" fill="#64748b" font-size="17">100% client-side · provably local · nothing you open is ever uploaded</text></g>
+    <text x="${W-64}" y="${H-54}" text-anchor="end" fill="#475569" font-size="16" font-family="ui-monospace,Menlo,monospace">github.com/${REPO}</text>
+  </svg>`;
+  }
+
+  function shareText(login, name) {
+    const who = (name && name.trim()) ? name.trim() : login;
+    return `I'm a proud contributor to DoxDock 🌿 — a 100% client-side, offline-first toolkit for PDFs & images (nothing you open is ever uploaded).\n\nCheck it out and drop a ⭐: ${REPO_URL}\n\n#opensource #DoxDock`;
+  }
+
+  function claim(username) {
+    const login = username.trim().replace(/^@/, "");
+    if (!login) return;
+    $("result").classList.remove("show");
+    const rec = CONTRIBUTORS.find(c => c.login.toLowerCase() === login.toLowerCase());
+    if (!rec) {
+      setStatus(`“${login}” isn’t in the DoxDock contributor list yet. Ship a PR and come back! 🌱`, true);
+      return;
+    }
+    const svg = buildSvg(rec);
+    current = rec;
+    $("badgeWrap").innerHTML = svg;
+    $("mdSnippet").textContent =
+`### 🌿 I contribute to DoxDock
+[![DoxDock Contributor](https://img.shields.io/badge/DoxDock-Contributor-10b981?style=for-the-badge&logo=github)](${REPO_URL})`;
+    $("result").classList.add("show");
+    setStatus("");
+    $("result").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function currentSvgString() { return $("badgeWrap").innerHTML; }
+
+  async function downloadPng() {
+    if (!current) return;
+    const img = new Image();
+    const blob = new Blob([currentSvgString()], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    const c = document.createElement("canvas");
+    c.width = 1200; c.height = 630;
+    c.getContext("2d").drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    c.toBlob((png) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(png);
+      a.download = `doxdock-contributor-${current.login}.png`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  }
+
+  function downloadSvg() {
+    if (!current) return;
+    const blob = new Blob([currentSvgString()], { type: "image/svg+xml" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `doxdock-contributor-${current.login}.svg`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  $("claimForm").addEventListener("submit", (e) => { e.preventDefault(); claim($("username").value); });
+  $("dlPng").addEventListener("click", downloadPng);
+  $("dlSvg").addEventListener("click", downloadSvg);
+  $("shLinkedin").addEventListener("click", () => {
+    window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(BADGE_URL)}`, "_blank", "noopener");
+    toast("Attach your downloaded PNG to the post!");
+  });
+  $("shX").addEventListener("click", () => {
+    if (!current) return;
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(current.login, current.name))}`, "_blank", "noopener");
+  });
+  $("cpText").addEventListener("click", async () => {
+    if (!current) return;
+    try { await navigator.clipboard.writeText(shareText(current.login, current.name)); toast("Post text copied ✓"); }
+    catch { toast("Copy failed — select the text manually"); }
+  });
+  </script>
+</body>
+</html>

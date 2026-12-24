@@ -9,6 +9,7 @@
     "build": "vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "gen:icons": "node scripts/generate-icons.mjs",
+    "build:badges": "node scripts/build-contributor-badges.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
