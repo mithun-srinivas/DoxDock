@@ -5,7 +5,16 @@
 // runtime, is copied into the extension so it runs fully on-device with no
 // server. Run `npm run build` first, then `node extension/build-extension.mjs`.
 
-import { existsSync, rmSync, mkdirSync, cpSync, writeFileSync, readFileSync, copyFileSync, readdirSync } from 'node:fs'
+import {
+  existsSync,
+  rmSync,
+  mkdirSync,
+  cpSync,
+  writeFileSync,
+  readFileSync,
+  copyFileSync,
+  readdirSync,
+} from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,10 +43,10 @@ const icon512 = icon('pwa-512.png', icon192)
 
 const manifest = {
   manifest_version: 3,
+  permissions: ['contextMenus', 'activeTab', 'scripting'],
   name: 'DoxDock: Private PDF & Image Tools',
   version: pkg.version,
-  description:
-    'Private PDF and image tools that run 100% on your device. Nothing you open is ever uploaded.',
+  description: 'Private PDF and image tools that run 100% on your device. Nothing you open is ever uploaded.',
   icons: { 192: icon192, 512: icon512 },
   action: { default_title: 'Open DoxDock', default_icon: { 192: icon192 } },
   background: { service_worker: 'background.js' },
@@ -81,4 +90,6 @@ for (const f of readdirSync(out)) {
 
 console.log(`✅ Extension packaged at: ${out}`)
 console.log(`   version ${pkg.version}, icon ${icon192}`)
-console.log('   Load it: chrome://extensions -> enable Developer mode -> Load unpacked -> pick the folder above.')
+console.log(
+  '   Load it: chrome://extensions -> enable Developer mode -> Load unpacked -> pick the folder above.',
+)
