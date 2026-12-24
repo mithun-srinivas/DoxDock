@@ -43,9 +43,17 @@ export default defineConfig({
       workbox: {
         importScripts: ['share-target.js'],
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,wasm,onnx,gz}'],
+        // The contributor-badge page is a standalone, online-only page; keep its
+        // page and its (large, avatar-laden) data file out of the app precache
+        // so every user isn't forced to download them.
+        globIgnores: ['**/contributor.html', '**/contributor.data.js'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         // Never fall back to the network for navigations — offline-first.
         navigateFallback: 'index.html',
+        // ...except the standalone contributor-badge page, which is its own
+        // static HTML (public/contributor.html) and must not be replaced by the
+        // app shell.
+        navigateFallbackDenylist: [/^\/contributor/],
       },
       includeAssets: ['favicon.svg', 'apple-touch-icon-180.png'],
       manifest: {
