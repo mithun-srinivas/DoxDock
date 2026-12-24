@@ -30,6 +30,14 @@ const ALLOWED_HOSTS = [
   'opensource.org',
 ]
 
+// XML namespace identifiers required by EPUB 3; these are not network requests.
+const ALLOWED_NAMESPACE_URLS = [
+  'http://www.w3.org/1999/xhtml',
+  'http://www.idpf.org/2007/ops',
+  'http://www.idpf.org/2007/opf',
+  'http://purl.org/dc/elements/1.1/',
+]
+
 // Absolute http(s) URLs; captures host+path so we can allowlist our own hosts.
 const URL_RE = /(?:https?:\/\/)([^\s"'`)>\]}]+)/gi
 
@@ -53,7 +61,9 @@ for (const abs of walk(SRC)) {
   while ((match = URL_RE.exec(content)) !== null) {
     const url = match[0]
     const host = match[1]
-    const allowed = ALLOWED_HOSTS.some((a) => host.startsWith(a) || host.endsWith(a))
+    const allowed =
+      ALLOWED_NAMESPACE_URLS.includes(url) ||
+      ALLOWED_HOSTS.some((a) => host.startsWith(a) || host.endsWith(a))
     if (!allowed) {
       const line = content.slice(0, match.index).split('\n').length
       console.error(`  FAIL  ${rel}:${line}  ${url}`)
