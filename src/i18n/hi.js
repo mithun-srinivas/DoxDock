@@ -138,6 +138,8 @@ export default {
   'split-image.description': 'एक तस्वीर को कई भागों में बाँटें।',
   'split-pdf.name': 'PDF बाँटें',
   'split-pdf.description': 'पन्नों से अलग-अलग PDF बनाएँ।',
+  'stitch-images.name': 'तस्वीरें जोड़ें',
+  'stitch-images.description': 'तस्वीरों को ऊपर से नीचे या एक पंक्ति में जोड़ें।',
   'strip-metadata.name': 'तस्वीर का मेटाडेटा हटाएँ',
   'strip-metadata.description': 'तस्वीर से EXIF, GPS और अन्य मेटाडेटा हटाएँ।',
   'unlock-pdf.name': 'PDF अनलॉक करें',
