@@ -123,6 +123,7 @@ Operations whose client-side result has inherent limits are labelled honestly in
 | Extract Text | Output plain text or Markdown | Text-based PDFs only; **no OCR** for scans |
 | PDF → Word | Extract text into an editable `.docx` | **Text only** — complex layout, tables, and images are not preserved; no OCR |
 | Word → PDF | Convert `.docx` to PDF | **Approximate layout** — headings/lists/bold kept; exact fonts, images, columns, tables not reproduced |
+| Excel → PDF | Convert `.xlsx` / `.ods` workbooks, with sheet selection, orientation, fit-to-width and repeated header rows | **Best-effort layout** — formatted values, merged cells and basic cell styles kept; charts, pictures, borders, conditional formatting and column widths not reproduced; formulas are not recalculated |
 | Fill PDF Form | Fill AcroForm fields and optionally flatten | Only PDFs with real form fields |
 
 ### Image
@@ -150,7 +151,7 @@ Operations whose client-side result has inherent limits are labelled honestly in
 - **React + plain JavaScript (JSX)** + **Vite**
 - **Tailwind CSS** (the "Aurora" theme — deep slate with a mint→sky glow, light + dark)
 - **vite-plugin-pwa** for the offline/installable service worker
-- Client-side libraries, all bundled locally (no CDN): `pdf-lib`, `pdfjs-dist` (worker bundled), `jspdf`, `docx`, `mammoth`, `browser-image-compression`, `fflate` (zip). Plus the browser **Canvas** and **Web Crypto** APIs.
+- Client-side libraries, all bundled locally (no CDN): `pdf-lib`, `pdfjs-dist` (worker bundled), `jspdf`, `docx`, `mammoth`, `browser-image-compression`, `fflate` (zip), `@xlsxflow/core` (spreadsheet reading). Plus the browser **Canvas** and **Web Crypto** APIs.
 
 No dependency makes network calls at runtime. Heavy work (pdf.js rendering, image compression) runs in web workers to keep the UI responsive.
 
