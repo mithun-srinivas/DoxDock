@@ -126,6 +126,8 @@ export default {
   'resize-image.description': 'चौड़ाई और ऊँचाई बदलें।',
   'resize-pdf.name': 'PDF का आकार बदलें',
   'resize-pdf.description': 'पन्नों का आकार बदलें।',
+  'round-crop.name': 'गोल कटाई',
+  'round-crop.description': 'तस्वीर को गोल काटें या उसके कोने गोल करें।',
   'rotate-flip-image.name': 'तस्वीर घुमाएँ या पलटें',
   'rotate-flip-image.description': 'तस्वीर की दिशा बदलें।',
   'rotate-pdf.name': 'PDF घुमाएँ',
