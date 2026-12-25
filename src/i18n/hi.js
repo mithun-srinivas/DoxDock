@@ -102,6 +102,8 @@ export default {
   'palette.description': 'तस्वीर के प्रमुख रंग खोजें।',
   'pdf-metadata.name': 'PDF मेटाडेटा बदलें',
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
+  'pdf-inspector.name': 'PDF की जानकारी',
+  'pdf-inspector.description': 'पन्नों का आकार, फ़ॉन्ट, एन्क्रिप्शन और मेटाडेटा देखें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
   'pdf-to-epub.name': 'PDF से EPUB',
