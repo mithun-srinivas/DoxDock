@@ -58,6 +58,8 @@ export default {
   'crop-pdf.description': 'हाशिए या पन्नों के चुने हुए हिस्से काटें।',
   'csv-to-pdf.name': 'CSV से PDF',
   'csv-to-pdf.description': 'CSV तालिका को PDF में बदलें।',
+  'duotone.name': 'दो रंगों का फ़िल्टर',
+  'duotone.description': 'छाया और रोशनी के लिए दो रंग चुनें।',
   'ebook-to-pdf.name': 'ई-बुक से PDF',
   'ebook-to-pdf.description': 'EPUB, TXT या HTML से PDF बनाएँ।',
   'edit-pdf.name': 'PDF संपादित करें',
