@@ -100,6 +100,8 @@ export default {
   'page-numbers-pdf.description': 'PDF के पन्नों पर संख्या लगाएँ।',
   'palette.name': 'रंग निकालें',
   'palette.description': 'तस्वीर के प्रमुख रंग खोजें।',
+  'pencil-sketch.name': 'पेंसिल स्केच',
+  'pencil-sketch.description': 'तस्वीर के किनारों की रेखाएँ बनाएँ।',
   'pdf-metadata.name': 'PDF मेटाडेटा बदलें',
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
