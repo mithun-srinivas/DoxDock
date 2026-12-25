@@ -140,6 +140,8 @@ export default {
   'split-pdf.description': 'पन्नों से अलग-अलग PDF बनाएँ।',
   'strip-metadata.name': 'तस्वीर का मेटाडेटा हटाएँ',
   'strip-metadata.description': 'तस्वीर से EXIF, GPS और अन्य मेटाडेटा हटाएँ।',
+  'text-to-pdf.name': 'टेक्स्ट से PDF',
+  'text-to-pdf.description': 'टेक्स्ट या .txt फ़ाइल को PDF में बदलें।',
   'unlock-pdf.name': 'PDF अनलॉक करें',
   'unlock-pdf.description': 'पासवर्ड देकर PDF का लॉक हटाएँ।',
   'upscale-image.name': 'तस्वीर बड़ी करें',
