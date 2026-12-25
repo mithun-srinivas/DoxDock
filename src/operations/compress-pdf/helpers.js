@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import { loadPdf } from '../../lib/pdfjs.js'
+import { compressToTarget } from './target.js'
 
 /** Lossless: strip document metadata and re-save with object streams. */
 async function stripMetadata(bytes) {
@@ -49,19 +50,31 @@ async function rasterize(bytes, { dpi = 120, quality = 0.7 }, onProgress) {
 
 /**
  * @param {File} file
- * @param {{mode:'rasterize'|'metadata', dpi:number, quality:number}} opts
+ * @param {{mode:'rasterize'|'metadata'|'target', dpi:number, quality:number, targetBytes?:number}} opts
  * @returns {Promise<{blob:Blob, before:number, after:number}>}
  */
 export async function compressPdf(file, opts, onProgress) {
-  const { mode = 'rasterize', dpi = 120, quality = 0.7 } = opts || {}
+  const { mode = 'rasterize', dpi = 120, quality = 0.7, targetBytes } = opts || {}
   const bytes = new Uint8Array(await file.arrayBuffer())
   const before = file.size
   let blob
+  let targetResult = {}
   try {
-    blob = mode === 'metadata' ? await stripMetadata(bytes) : await rasterize(bytes, { dpi, quality }, onProgress)
+    if (mode === 'metadata') {
+      blob = await stripMetadata(bytes)
+    } else if (mode === 'target') {
+      targetResult = await compressToTarget(
+        targetBytes,
+        (settings, progress) => rasterize(bytes, settings, progress),
+        onProgress,
+      )
+      blob = targetResult.blob
+    } else {
+      blob = await rasterize(bytes, { dpi, quality }, onProgress)
+    }
   } catch (e) {
     throw new Error(`Could not compress this PDF. ${e?.message || ''} Encrypted PDFs are not supported.`)
   }
   onProgress?.(1, 'Done')
-  return { blob, before, after: blob.size }
+  return { ...targetResult, blob, before, after: blob.size }
 }
