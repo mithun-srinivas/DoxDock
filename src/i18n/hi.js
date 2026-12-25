@@ -44,6 +44,8 @@ export default {
   'adjust-image.description': 'चमक, कंट्रास्ट और रंगों की गहराई बदलें और तुरंत देखें।',
   'alternate-pdf.name': 'PDF के पन्ने मिलाएँ',
   'alternate-pdf.description': 'दो या अधिक PDF से बारी-बारी से पन्ने जोड़ें।',
+  'barcode-generator.name': 'बारकोड बनाएँ',
+  'barcode-generator.description': 'Code 128 या EAN-13 बारकोड SVG या PNG में बनाएँ।',
   'collage.name': 'कोलाज बनाएँ',
   'collage.description': 'कई तस्वीरों को ग्रिड, पंक्ति या स्तंभ में जोड़ें।',
   'compress-image.name': 'तस्वीर संपीड़ित करें',
