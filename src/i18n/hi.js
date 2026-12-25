@@ -110,6 +110,8 @@ export default {
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
+  'placeholder-image.name': 'सादे रंग की तस्वीर',
+  'placeholder-image.description': 'आकार के लेबल के साथ या बिना PNG बनाएँ।',
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
   'powerpoint-to-pdf.description': 'स्लाइडों को PDF में बदलें।',
   'protect-pdf.name': 'PDF सुरक्षित करें',
