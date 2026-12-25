@@ -92,6 +92,8 @@ export default {
   'invert-image.description': 'तस्वीर के सभी रंग उलटकर डाउनलोड करें।',
   'markdown-to-pdf.name': 'Markdown से PDF',
   'markdown-to-pdf.description': 'Markdown दस्तावेज़ से PDF बनाएँ।',
+  'meme-generator.name': 'मीम बनाएँ',
+  'meme-generator.description': 'तस्वीर के ऊपर और नीचे कैप्शन जोड़ें।',
   'merge-pdfs.name': 'PDF जोड़ें',
   'merge-pdfs.description': 'कई PDF को एक फ़ाइल में जोड़ें।',
   'organize-pdf.name': 'PDF व्यवस्थित करें',
