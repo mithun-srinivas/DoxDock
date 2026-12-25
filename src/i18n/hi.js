@@ -82,6 +82,8 @@ export default {
   'grayscale-pdf.description': 'सभी पन्नों को धूसर रंगों में बदलें।',
   'greyscale-image.name': 'श्वेत-श्याम तस्वीर',
   'greyscale-image.description': 'तस्वीर को धूसर रंगों में बदलकर डाउनलोड करें।',
+  'image-border.name': 'तस्वीर का बॉर्डर',
+  'image-border.description': 'रंग, चौड़ाई और अंदर की जगह चुनें।',
   'html-to-pdf.name': 'HTML से PDF',
   'html-to-pdf.description': 'HTML सामग्री को PDF में बदलें।',
   'image-ocr.name': 'तस्वीर से टेक्स्ट पढ़ें',
