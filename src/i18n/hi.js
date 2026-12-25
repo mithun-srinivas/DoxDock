@@ -88,6 +88,8 @@ export default {
   'image-ocr.description': 'OCR से तस्वीर का टेक्स्ट पहचानें।',
   'images-to-pdf.name': 'तस्वीरों से PDF',
   'images-to-pdf.description': 'कई तस्वीरों को एक PDF में जोड़ें।',
+  'insert-blank-pages.name': 'खाली पन्ने जोड़ें',
+  'insert-blank-pages.description': 'शुरुआत, अंत या तय अंतराल पर खाली पन्ने डालें।',
   'invert-image.name': 'तस्वीर के रंग उलटें',
   'invert-image.description': 'तस्वीर के सभी रंग उलटकर डाउनलोड करें।',
   'markdown-to-pdf.name': 'Markdown से PDF',
