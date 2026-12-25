@@ -46,6 +46,8 @@ export default {
   'alternate-pdf.description': 'दो या अधिक PDF से बारी-बारी से पन्ने जोड़ें।',
   'collage.name': 'कोलाज बनाएँ',
   'collage.description': 'कई तस्वीरों को ग्रिड, पंक्ति या स्तंभ में जोड़ें।',
+  'color-eyedropper.name': 'रंग चुनें',
+  'color-eyedropper.description': 'पिक्सेल का रंग चुनें और HEX, RGB या HSL कॉपी करें।',
   'compress-image.name': 'तस्वीर संपीड़ित करें',
   'compress-image.description': 'गुणवत्ता चुनें और फ़ाइल का आकार घटाएँ।',
   'compress-pdf.name': 'PDF संपीड़ित करें',
