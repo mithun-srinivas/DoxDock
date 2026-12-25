@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { SheetWriter } from '@xlsxflow/core'
+import { strToU8, unzipSync, zipSync } from 'fflate'
 import { PDFDocument } from 'pdf-lib'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { describe, expect, it } from 'vitest'
@@ -7,6 +7,7 @@ import { convertWorkbook, readableColor } from './convert.js'
 import { packMask } from './glyphs.js'
 import { excelToPdf } from './helpers.js'
 import { layoutSheet, pageSegments, planColumns, visiblePositions, widenColumns } from './layout.js'
+import { formatText, formatValue } from './numberFormat.js'
 import {
   NOT_CALCULATED,
   displayText,
@@ -16,18 +17,65 @@ import {
   readSheet,
 } from './readWorkbook.js'
 import { cleanText, createTextEngine } from './textEngine.js'
+import { walkXml } from './xml.js'
+import { applyTint } from './xlsxReader.js'
+import { openZip } from './zip.js'
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 const fixture = async (name) =>
   new File([await readFile(new URL(`../../../e2e/fixtures/${name}`, import.meta.url))], name)
 
-/** Build an .xlsx File from { sheetName: rows }. */
-async function workbook(sheets) {
-  const writer = new SheetWriter()
-  for (const [name, rows] of Object.entries(sheets)) writer.addSheet(name, rows)
-  return new File([await new Response(writer.write()).arrayBuffer()], 'test.xlsx')
+const escapeXml = (text) => String(text).replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`)
+const zipFile = (parts, name = 'test.xlsx') =>
+  new File([zipSync(Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, strToU8(v)])))], name)
+
+/**
+ * Build an .xlsx File from { sheetName: rows }. A cell is a number, a text, or
+ * { value, format } for a number with a number format.
+ */
+function workbook(sheets, { date1904 = false } = {}) {
+  const formats = ['General']
+  const styleOf = (format) => {
+    if (!formats.includes(format)) formats.push(format)
+    return formats.indexOf(format)
+  }
+  const cellXml = (cell) => {
+    if (typeof cell === 'number') return `<c><v>${cell}</v></c>`
+    if (typeof cell === 'string') return `<c t="inlineStr"><is><t>${escapeXml(cell)}</t></is></c>`
+    return `<c s="${styleOf(cell.format)}"><v>${cell.value}</v></c>`
+  }
+  const names = Object.keys(sheets)
+  const parts = {}
+  names.forEach((name, i) => {
+    const rows = sheets[name].map((row) => `<row>${row.map(cellXml).join('')}</row>`).join('')
+    parts[`xl/worksheets/sheet${i + 1}.xml`] = `<worksheet><sheetData>${rows}</sheetData></worksheet>`
+  })
+  const list = (make) => names.map((name, i) => make(name, i + 1)).join('')
+  parts['xl/workbook.xml'] =
+    `<workbook><workbookPr date1904="${Number(date1904)}"/><sheets>` +
+    `${list((name, n) => `<sheet name="${escapeXml(name)}" sheetId="${n}" r:id="rId${n}"/>`)}</sheets></workbook>`
+  parts['xl/_rels/workbook.xml.rels'] =
+    `<Relationships>${list((_, n) => `<Relationship Id="rId${n}" Type="x/worksheet" Target="worksheets/sheet${n}.xml"/>`)}` +
+    '<Relationship Id="s" Type="x/styles" Target="styles.xml"/></Relationships>'
+  parts['xl/styles.xml'] =
+    `<styleSheet><numFmts>${formats.map((f, i) => `<numFmt numFmtId="${200 + i}" formatCode="${escapeXml(f)}"/>`).join('')}</numFmts>` +
+    `<cellXfs>${formats.map((_, i) => `<xf numFmtId="${200 + i}"/>`).join('')}</cellXfs></styleSheet>`
+  return zipFile(parts)
 }
+
+/** An .ods File with the given XML inside its one sheet. */
+const odsFile = (rows, before = '') =>
+  zipFile(
+    {
+      mimetype: 'application/vnd.oasis.opendocument.spreadsheet',
+      'content.xml': `<office:document-content><office:body><office:spreadsheet>${before}<table:table table:name="S">${rows}</table:table></office:spreadsheet></office:body></office:document-content>`,
+    },
+    'test.ods',
+  )
+
+const texts = (sheet) =>
+  [...sheet.rows].map(([r, cells]) => [r, ...[...cells].map(([c, { text }]) => `${c}:${text}`)])
 
 const convert = (file, sheets, options = {}, painter = fakePainter) =>
   convertWorkbook(file, { sheets, ...options }, undefined, painter)
@@ -175,19 +223,179 @@ describe('reading a workbook', () => {
     },
   )
 
-  it('names the sheet and row of a date that no calendar has', async () => {
-    const file = await workbook({
-      Dates: [
-        ['Day'],
-        [{ value: 45000, style: { numFmt: 'yyyy-mm-dd' } }],
-        [{ value: 1e20, style: { numFmt: 'yyyy-mm-dd' } }],
-      ],
+  it('shows a date that no calendar has like Excel does', async () => {
+    const format = 'yyyy-mm-dd'
+    const file = workbook({
+      Dates: [[{ value: 45000, format }], [{ value: 1e20, format }], [{ value: -1, format }], ['after']],
     })
-    await expect(readSheet(file, 'Dates')).rejects.toThrow('“Dates” has a cell below row 2')
+    const sheet = await readSheet(file, 'Dates')
+    expect(texts(sheet).map((row) => row[1])).toEqual(['0:2023-03-15', '0:######', '0:######', '0:after'])
+  })
+
+  it('counts days from 1904 when the workbook says so', async () => {
+    const file = workbook({ S: [[{ value: 0, format: 'd mmm yyyy' }]] }, { date1904: true })
+    expect(texts(await readSheet(file, 'S'))).toEqual([[0, '0:1 Jan 1904']])
+  })
+
+  it('names an old .xls file', async () => {
+    const xls = new Uint8Array(600)
+    xls.set([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])
+    await expect(listSheets(new File([xls], 'old.xls'))).rejects.toThrow('Excel 97-2003')
+  })
+
+  it('reads repeated cells, comments, covered cells and values without text from .ods', async () => {
+    const file = odsFile(
+      `<table:table-row table:number-rows-repeated="2">
+         <table:table-cell table:number-columns-repeated="2" office:value-type="float" office:value="5"><text:p>5.0</text:p></table:table-cell>
+         <table:table-cell office:value-type="float" office:value="7"/>
+       </table:table-row>
+       <table:table-row>
+         <table:table-cell table:number-columns-spanned="2"><office:annotation><text:p>note</text:p></office:annotation><text:p>a<text:s text:c="2"/>b</text:p><text:p>c &amp; d</text:p></table:table-cell>
+         <table:covered-table-cell><text:p>under</text:p></table:covered-table-cell>
+       </table:table-row>
+       <table:table-row table:number-rows-repeated="1048573"><table:table-cell table:number-columns-repeated="16384"/></table:table-row>`,
+      '<table:dde-links><table:table><table:table-row/></table:table></table:dde-links>',
+    )
+    expect(await listSheets(file)).toEqual([{ name: 'S', hidden: false }])
+    const sheet = await readSheet(file, 'S')
+    expect(texts(sheet)).toEqual([
+      [0, '0:5.0', '1:5.0', '2:7'],
+      [1, '0:5.0', '1:5.0', '2:7'],
+      [2, '0:a  b\nc & d'],
+    ])
+    expect(sheet.merges).toEqual([{ r0: 2, c0: 0, r1: 2, c1: 1 }])
+  })
+
+  it('keeps a value hidden when its .ods number format hides it', async () => {
+    const zero = 'office:value-type="float" office:value="0"'
+    const file = odsFile(
+      `<table:table-row><table:table-cell ${zero}><text:p/></table:table-cell><table:table-cell ${zero}/></table:table-row>`,
+    )
+    expect(texts(await readSheet(file, 'S'))).toEqual([[0, '1:0']])
+  })
+
+  it('refuses a cell outside the sheet', async () => {
+    const parts = unzipSync(new Uint8Array(await workbook({ S: [[1]] }).arrayBuffer()))
+    parts['xl/worksheets/sheet1.xml'] = strToU8(
+      '<worksheet><row r="9999999"><c><v>1</v></c></row></worksheet>',
+    )
+    const file = new File([zipSync(parts)], 'x.xlsx')
+    await expect(readSheet(file, 'S')).rejects.toThrow('outside the sheet')
   })
 
   it('refuses other file types by name', async () => {
     await expect(excelToPdf(new File(['a,b'], 'data.csv'), {})).rejects.toThrow('Please choose an .xlsx')
+  })
+})
+
+describe('opening the zip', () => {
+  const parts = { 'a.xml': '<a>one</a>', 'dir/B.xml': '<b/>' }
+
+  it('finds parts whatever the case or leading slash', async () => {
+    const zip = await openZip(zipFile(parts), 1000)
+    expect(await zip.text('a.xml')).toBe('<a>one</a>')
+    expect(await zip.text('/dir/b.xml')).toBe('<b/>')
+    expect(zip.has('c.xml')).toBe(false)
+  })
+
+  it('stops at the size limit even if the file claims to be small', async () => {
+    const bytes = zipSync({ 'a.xml': new Uint8Array(5_000_000) })
+    const directory = bytes.findLastIndex(
+      (_, i) => new DataView(bytes.buffer).getUint32(Math.min(i, bytes.length - 4), true) === 0x02014b50,
+    )
+    new DataView(bytes.buffer).setUint32(directory + 24, 10, true)
+    const zip = await openZip(new File([bytes], 'x.zip'), 1_000_000)
+    await expect(zip.text('a.xml')).rejects.toThrow('too large to unpack')
+  })
+
+  it('notices changed content', async () => {
+    const bytes = zipSync({ 'a.xml': strToU8('<v>100</v>') }, { level: 0 })
+    bytes[bytes.indexOf(49)] = 57 // 100 becomes 900
+    const zip = await openZip(new File([bytes], 'x.zip'), 1000)
+    await expect(zip.text('a.xml')).rejects.toThrow('damaged')
+  })
+})
+
+describe('reading XML', () => {
+  const walk = (source) => {
+    const seen = []
+    walkXml(source, {
+      open: (name, attrs) => seen.push([name, attrs]),
+      text: (value) => seen.push(value),
+      close: (name) => seen.push(`/${name}`),
+    })
+    return seen
+  }
+
+  it('reads prefixes, quotes, entities, comments and CDATA', () => {
+    expect(
+      walk(
+        `<?xml version="1.0"?><x:a b='1 > 0' c="&quot;&#x20B9;"><!-- <no/> -->t &amp;<![CDATA[<raw>]]><d/></x:a>`,
+      ),
+    ).toEqual([['a', { b: '1 > 0', c: '"₹' }], 't &', '<raw>', ['d', {}], '/d', '/a'])
+  })
+
+  it('refuses a part that was cut off', () => {
+    expect(() => walk('<a><b>1</b>')).toThrow('<a> is not closed')
+    expect(() => walk('<a><b></a>')).toThrow('unexpected </a>')
+  })
+})
+
+// Expected texts are what Excel shows.
+describe('number formats', () => {
+  const crores = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0'
+  it.each([
+    [1234.5, '0', '1235'],
+    [1.005, '0.00', '1.01'],
+    [-1234.567, '#,##0.00', '-1,234.57'],
+    [-1234.5, '#,##0.00_);(#,##0.00)', '(1,234.50)'],
+    [0, '0.00;-0.00;"-"', '-'],
+    [0.256, '0.0%', '25.6%'],
+    [1234567, '0.0,,"M"', '1.2M'],
+    [123456, '0.00E+00', '1.23E+05'],
+    [9.995, '0.00E+00', '1.00E+01'],
+    [2.25, '# ?/?', '2 1/4'],
+    [42, '00000', '00042'],
+    [123456789, '000-00-0000', '123-45-6789'],
+    [5, '[$₹-4009] #,##0.00', '₹ 5.00'],
+    [123456789, crores, '12,34,56,789'],
+    [1234567, crores, '12,34,567'],
+    [-5000, crores, '-5,000'],
+    [50, '[<100]"low";"high"', 'low'],
+    [3, '0 "kg"', '3 kg'],
+    [1234.5678, 'General', '1234.5678'],
+    [0.1 + 0.2, undefined, '0.3'],
+    [0.00001, undefined, '1E-05'],
+    [123456789012, undefined, '1.23457E+11'],
+  ])('shows %s in %s as %s', (value, format, expected) => {
+    expect(formatValue(value, format).trim()).toBe(expected)
+  })
+
+  it.each([
+    [46023, 'dd-mmm-yyyy', '01-Jan-2026'],
+    [46023, 'dddd, d mmmm yy', 'Thursday, 1 January 26'],
+    [46023.75, 'dd/mm/yyyy hh:mm', '01/01/2026 18:00'],
+    [0.5, 'h:mm AM/PM', '12:00 PM'],
+    [1.5, '[h]:mm:ss', '36:00:00'],
+    [0.000011574, 'mm:ss.0', '00:01.0'],
+    [0.99999999, 'd h:mm:ss', '1 0:00:00'],
+    [60, 'd/m/yyyy', '29/2/1900'],
+    [59, 'd/m/yyyy', '28/2/1900'],
+    [61, 'd/m/yyyy', '1/3/1900'],
+  ])('shows day %s in %s as %s', (value, format, expected) => {
+    expect(formatValue(value, format)).toBe(expected)
+  })
+
+  it('uses the text section for text', () => {
+    expect(formatText('Asha', '0;0;0;"Dear "@')).toBe('Dear Asha')
+    expect(formatText('Asha', '0.00')).toBe('Asha')
+    expect(formatText('Asha', ';;;')).toBe('')
+  })
+
+  it('makes theme colours lighter and darker', () => {
+    expect(applyTint('4f81bd', -0.25)).toBe('376092')
+    expect(applyTint('4f81bd', 0.4)).toBe('95b3d7')
+    expect(applyTint('000000', 0.5)).toBe('808080')
   })
 })
 
@@ -295,7 +503,7 @@ describe('sheet layout', () => {
 
 describe('converting to PDF', () => {
   it('starts each sheet on a new page and skips empty ones', async () => {
-    const file = await workbook({ One: [['first']], Empty: [], Two: [['second']] })
+    const file = workbook({ One: [['first']], Empty: [], Two: [['second']] })
     const { bytes, pages, notices } = await convert(file, ['One', 'Empty', 'Two'])
     expect(pages).toBe(2)
     const texts = await pageTexts(bytes)
@@ -310,7 +518,7 @@ describe('converting to PDF', () => {
   })
 
   it('uses the chosen orientation and page size', async () => {
-    const file = await workbook({ One: [['x']] })
+    const file = workbook({ One: [['x']] })
     const size = async (options) =>
       (await PDFDocument.load((await convert(file, ['One'], options)).bytes)).getPage(0).getSize()
     expect(await size({ orientation: 'portrait' })).toEqual({ width: 595.28, height: 841.89 })
@@ -318,7 +526,7 @@ describe('converting to PDF', () => {
   })
 
   it('keeps Hindi and ₹ as real, searchable text', async () => {
-    const file = await workbook({ One: [['नमस्ते दुनिया'], ['₹ 500'], ['Café']] })
+    const file = workbook({ One: [['नमस्ते दुनिया'], ['₹ 500'], ['Café']] })
     const { bytes, notices } = await convert(file, ['One'])
     expect(notices).toEqual([])
     const [text] = await pageTexts(bytes)
@@ -326,7 +534,7 @@ describe('converting to PDF', () => {
   })
 
   it('warns when no font has a character, with or without a canvas', async () => {
-    const file = await workbook({ One: [['ok \u0b85']] })
+    const file = workbook({ One: [['ok \u0b85']] })
     for (const painter of [fakePainter, null]) {
       const { bytes, notices } = await convert(file, ['One'], {}, painter)
       expect(notices.join()).toContain('(U+0B85)')
@@ -348,7 +556,7 @@ describe('converting to PDF', () => {
 
   it('converts 10,000 rows without dropping any', async () => {
     const rows = [['Id', 'Name'], ...Array.from({ length: 10000 }, (_, i) => [i, `Item ${i}`])]
-    const { bytes, pages } = await convert(await workbook({ Big: rows }), ['Big'])
+    const { bytes, pages } = await convert(workbook({ Big: rows }), ['Big'])
     const text = (await pageTexts(bytes)).join(' ')
     expect(pages).toBeGreaterThan(200)
     expect(new Set(text.match(/Item \d+/g)).size).toBe(10000)

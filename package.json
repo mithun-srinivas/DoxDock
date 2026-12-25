@@ -18,7 +18,6 @@
     "format:check": "prettier --check \"src/**/*.{js,jsx,css}\""
   },
   "dependencies": {
-    "@xlsxflow/core": "^1.2.1",
     "browser-image-compression": "^2.0.2",
     "docx": "^9.8.1",
     "fflate": "^0.8.3",

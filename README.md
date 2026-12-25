@@ -151,7 +151,7 @@ Operations whose client-side result has inherent limits are labelled honestly in
 - **React + plain JavaScript (JSX)** + **Vite**
 - **Tailwind CSS** (the "Aurora" theme — deep slate with a mint→sky glow, light + dark)
 - **vite-plugin-pwa** for the offline/installable service worker
-- Client-side libraries, all bundled locally (no CDN): `pdf-lib`, `pdfjs-dist` (worker bundled), `jspdf`, `docx`, `mammoth`, `browser-image-compression`, `fflate` (zip), `@xlsxflow/core` (spreadsheet reading). Plus the browser **Canvas** and **Web Crypto** APIs.
+- Client-side libraries, all bundled locally (no CDN): `pdf-lib`, `pdfjs-dist` (worker bundled), `jspdf`, `docx`, `mammoth`, `browser-image-compression`, `fflate` (zip). Plus the browser **Canvas** and **Web Crypto** APIs.
 
 No dependency makes network calls at runtime. Heavy work (pdf.js rendering, image compression) runs in web workers to keep the UI responsive.
 
