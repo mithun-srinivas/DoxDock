@@ -42,6 +42,8 @@ export default {
   exif: 'JPEG, PNG, WebP या AVIF — JPEG में अक्सर GPS और कैमरे का EXIF डेटा होता है',
   'adjust-image.name': 'तस्वीर समायोजित करें',
   'adjust-image.description': 'चमक, कंट्रास्ट और रंगों की गहराई बदलें और तुरंत देखें।',
+  'ascii-art.name': 'तस्वीर से ASCII कला',
+  'ascii-art.description': 'तस्वीर को अक्षरों में बदलें और कॉपी या सेव करें।',
   'alternate-pdf.name': 'PDF के पन्ने मिलाएँ',
   'alternate-pdf.description': 'दो या अधिक PDF से बारी-बारी से पन्ने जोड़ें।',
   'collage.name': 'कोलाज बनाएँ',
