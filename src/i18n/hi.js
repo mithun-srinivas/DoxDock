@@ -173,4 +173,8 @@ export default {
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
+  'svg-to-image.name': 'SVG से तस्वीर / PDF',
+  'svg-to-image.description': 'SVG फ़ाइलों को स्थानीय रूप से PNG, JPEG, WebP या PDF में बदलें।',
+  'svg-to-image.notes':
+    'रेंडर करने से पहले स्क्रिप्ट, foreignObject और इवेंट हैंडलर हटा दिए जाते हैं। ऑफ़लाइन सुरक्षा के लिए SVG में संदर्भित बाहरी फ़ॉन्ट या तस्वीरें लोड नहीं की जातीं।',
 }
