@@ -1,13 +1,13 @@
 import { zipFiles as createZip } from '../../lib/zip.js'
 
 export async function zipFiles(files, onProgress) {
-  if (!files || files.length < 2) {
-    throw new Error('Add at least two files to create a ZIP.')
+  if (!files || files.length < 1) {
+    throw new Error('Add at least one file to create a ZIP.')
   }
 
   const entries = files.map((file) => ({
-    filename: file.name,
-    blob: file,
+    filename: file.filename || file.name,
+    blob: file.blob || file,
   }))
 
   onProgress?.(0.5, `Preparing ${files.length} files…`)

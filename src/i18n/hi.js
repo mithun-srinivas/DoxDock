@@ -106,6 +106,9 @@ export default {
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
+  'pdf-to-epub.name': 'PDF से EPUB',
+  'pdf-to-epub.description':
+    'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
@@ -152,4 +155,7 @@ export default {
   'zip-files.description': 'कई फ़ाइलें एक ZIP में जोड़ें।',
   'strip-metadata.notes':
     'तस्वीर को दोबारा बनाकर EXIF, GPS और कैमरे की जानकारी हटाई जाती है। पिक्सेल सुरक्षित रहते हैं।',
+  'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
+  'batch-pdf-processing.description':
+    'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
 }
