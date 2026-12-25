@@ -96,6 +96,8 @@ export default {
   'merge-pdfs.description': 'कई PDF को एक फ़ाइल में जोड़ें।',
   'organize-pdf.name': 'PDF व्यवस्थित करें',
   'organize-pdf.description': 'थंबनेल के ज़रिए पन्नों का क्रम बदलें, घुमाएँ, डुप्लिकेट करें या हटाएँ।',
+  'pdf-margins.name': 'PDF हाशिए',
+  'pdf-margins.description': 'पन्ने का आकार बदले बिना किनारों पर जगह बनाएँ।',
   'page-numbers-pdf.name': 'पृष्ठ संख्या जोड़ें',
   'page-numbers-pdf.description': 'PDF के पन्नों पर संख्या लगाएँ।',
   'palette.name': 'रंग निकालें',
