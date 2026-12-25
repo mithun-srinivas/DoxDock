@@ -122,6 +122,8 @@ export default {
   'redact-image.description': 'संवेदनशील हिस्सों को ढकें।',
   'remove-background.name': 'पृष्ठभूमि हटाएँ',
   'remove-background.description': 'तस्वीर की पृष्ठभूमि डिवाइस पर ही हटाएँ।',
+  'reverse-pdf.name': 'PDF का क्रम उलटें',
+  'reverse-pdf.description': 'PDF के पन्नों का क्रम उलटें।',
   'resize-image.name': 'तस्वीर का आकार बदलें',
   'resize-image.description': 'चौड़ाई और ऊँचाई बदलें।',
   'resize-pdf.name': 'PDF का आकार बदलें',
