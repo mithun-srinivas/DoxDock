@@ -44,8 +44,23 @@ test('converts offline, preserves the preview in the download and flags scans', 
     '# Field notes\n\n## Weekly review\n\n- Read the report\n- Share the results\n\n| Region | Orders |\n| --- | --- |\n| North | 42 |\n| South | 35 |\n\n```\ntotal = 42 + 35\n```',
   )
   await expect(page.getByText(/Pages without text: 2/)).toBeVisible()
+  // Keep the clipboard local to the page, even on headless runners without OS clipboard access.
+  await page.evaluate(() => {
+    let text = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(value) {
+          text = value
+        },
+        async readText() {
+          return text
+        },
+      },
+    })
+  })
   await page.getByRole('button', { name: 'Copy', exact: true }).click()
   await expect(page.getByText('Copied!')).toBeVisible()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await preview.inputValue())
   const download = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Download .md' }).click()
   const file = await download
