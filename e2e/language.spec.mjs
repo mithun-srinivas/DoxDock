@@ -9,7 +9,7 @@ test('switches languages offline and retains the selected file', async ({ page, 
   await selector.selectOption('hi')
   const main = page.locator('main')
   await expect(main.getByRole('heading', { level: 1 })).toContainText('निजी टूलकिट')
-  await main.getByRole('button', { name: /तस्वीर के रंग उलटें/ }).click()
+  await main.getByRole('button', { name: /^तस्वीर के रंग उलटें/ }).click()
   await main
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.png', mimeType: 'image/png', buffer: Buffer.from('test') })
