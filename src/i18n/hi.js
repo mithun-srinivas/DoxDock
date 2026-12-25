@@ -148,6 +148,8 @@ export default {
   'watermark-image.description': 'तस्वीर पर अपनी पहचान जोड़ें।',
   'watermark-pdf.name': 'PDF पर वॉटरमार्क लगाएँ',
   'watermark-pdf.description': 'PDF के पन्नों पर वॉटरमार्क लगाएँ।',
+  'word-counter.name': 'शब्द और अक्षर गिनें',
+  'word-counter.description': 'टेक्स्ट या PDF में शब्द, अक्षर, पंक्तियाँ और पढ़ने का समय देखें।',
   'word-to-pdf.name': 'Word से PDF',
   'word-to-pdf.description': 'Word दस्तावेज़ को PDF में बदलें।',
   'zip-files.name': 'ZIP बनाएँ',
