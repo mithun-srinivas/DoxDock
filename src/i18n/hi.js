@@ -95,7 +95,7 @@ export default {
   'merge-pdfs.name': 'PDF जोड़ें',
   'merge-pdfs.description': 'कई PDF को एक फ़ाइल में जोड़ें।',
   'organize-pdf.name': 'PDF व्यवस्थित करें',
-  'organize-pdf.description': 'पन्नों का क्रम बदलें और उन्हें व्यवस्थित करें।',
+  'organize-pdf.description': 'थंबनेल के ज़रिए पन्नों का क्रम बदलें, घुमाएँ, डुप्लिकेट करें या हटाएँ।',
   'page-numbers-pdf.name': 'पृष्ठ संख्या जोड़ें',
   'page-numbers-pdf.description': 'PDF के पन्नों पर संख्या लगाएँ।',
   'palette.name': 'रंग निकालें',
@@ -104,6 +104,8 @@ export default {
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
+  'pdf-to-epub.name': 'PDF से EPUB',
+  'pdf-to-epub.description': 'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
   'pdf-to-word.name': 'PDF से Word',
@@ -155,4 +157,7 @@ export default {
   'zip-files.description': 'कई फ़ाइलें एक ZIP में जोड़ें।',
   'strip-metadata.notes':
     'तस्वीर को दोबारा बनाकर EXIF, GPS और कैमरे की जानकारी हटाई जाती है। पिक्सेल सुरक्षित रहते हैं।',
+  'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
+  'batch-pdf-processing.description':
+    'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
 }

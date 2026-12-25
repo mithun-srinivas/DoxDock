@@ -1,3 +1,4 @@
+
 import { useLanguage } from './i18n/context.js'
 import { Suspense, useEffect, useState, useCallback } from 'react'
 import Sidebar from './components/Sidebar.jsx'
@@ -33,6 +34,7 @@ function useRouteSelection() {
     if (!raw || raw === 'home') return null
     return getOperation(raw) ? raw : null
   }
+
   const [activeId, setActiveId] = useState(parse)
 
   const select = useCallback((id) => {
@@ -52,6 +54,7 @@ function useRouteSelection() {
       window.addEventListener('hashchange', onHash)
       return () => window.removeEventListener('hashchange', onHash)
     }
+
     // Web: redirect old hash-style links ("/#/merge-pdfs") to the path form.
     const legacy = window.location.hash.match(/^#\/?(.*)$/)
     if (legacy) {
@@ -59,6 +62,7 @@ function useRouteSelection() {
       window.history.replaceState({}, '', (getOperation(id) ? `/${id}` : '/') + window.location.search)
       setActiveId(getOperation(id) ? id : null)
     }
+
     const onPop = () => setActiveId(parse())
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
@@ -75,6 +79,7 @@ export default function App() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [collapsed, setCollapsed] = useLocalStorage('doxdock:sidebarCollapsed', false)
+  const [favorites, setFavorites] = useLocalStorage('doxdock:favorites', [])
 
   const [share, setShare] = useState()
   useEffect(() => {
@@ -142,6 +147,7 @@ export default function App() {
     setMobileNavOpen(false)
   }
 
+  // Preserved from upstream: handles files received through sharing.
   const openShared = (id, file) => {
     handleSelect(id)
     // Dropzone consumes the file once, after the lazy tool mounts.
@@ -152,6 +158,16 @@ export default function App() {
         file = null
         return result
       },
+    })
+  }
+
+  // Favorites feature.
+  const toggleFavorite = (id) => {
+    setFavorites((current) => {
+      const saved = Array.isArray(current) ? current : []
+      return saved.includes(id)
+        ? saved.filter((favoriteId) => favoriteId !== id)
+        : [...saved, id]
     })
   }
 
@@ -193,6 +209,7 @@ export default function App() {
           </div>
         </div>
       )}
+
       {/* Top bar */}
       <header className="z-20 flex items-center gap-3 border-b border-slate-200 bg-white/80 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
         <button
@@ -315,7 +332,7 @@ export default function App() {
             ) : share !== undefined ? (
               <SharePicker received={share} onChoose={openShared} onCancel={() => handleSelect(null)} />
             ) : (
-              <Home onSelect={handleSelect} onOpenPalette={() => setPaletteOpen(true)} />
+              <Home onSelect={handleSelect} onOpenPalette={() => setPaletteOpen(true)} favorites={favorites} onToggleFavorite={toggleFavorite} />
             )}
           </div>
 
@@ -355,6 +372,8 @@ export default function App() {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onSelect={handleSelect}
+        favorites={favorites}
+        onToggleFavorite={toggleFavorite}
       />
     </div>
   )
