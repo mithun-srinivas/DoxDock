@@ -108,9 +108,6 @@ export default {
   'pdf-to-epub.description': 'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
-  'pdf-to-epub.name': 'PDF से EPUB',
-  'pdf-to-epub.description':
-    'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
