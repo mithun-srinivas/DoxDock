@@ -86,6 +86,8 @@ export default {
   'html-to-pdf.description': 'HTML सामग्री को PDF में बदलें।',
   'image-ocr.name': 'तस्वीर से टेक्स्ट पढ़ें',
   'image-ocr.description': 'OCR से तस्वीर का टेक्स्ट पहचानें।',
+  'image-to-base64.name': 'तस्वीर और Base64',
+  'image-to-base64.description': 'तस्वीर को डेटा URI में बदलें या URI से तस्वीर डाउनलोड करें।',
   'images-to-pdf.name': 'तस्वीरों से PDF',
   'images-to-pdf.description': 'कई तस्वीरों को एक PDF में जोड़ें।',
   'invert-image.name': 'तस्वीर के रंग उलटें',
