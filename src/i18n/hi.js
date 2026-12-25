@@ -134,6 +134,8 @@ export default {
   'sanitize-pdf.description': 'दस्तावेज़ से छिपा हुआ डेटा हटाएँ।',
   'scan-document.name': 'दस्तावेज़ स्कैन करें',
   'scan-document.description': 'दस्तावेज़ की तस्वीर से स्कैन बनाएँ।',
+  'social-resizer.name': 'सोशल मीडिया का आकार',
+  'social-resizer.description': 'पोस्ट, स्टोरी या बैनर के आकार में तस्वीर काटें।',
   'split-image.name': 'तस्वीर बाँटें',
   'split-image.description': 'एक तस्वीर को कई भागों में बाँटें।',
   'split-pdf.name': 'PDF बाँटें',
