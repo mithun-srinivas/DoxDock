@@ -104,6 +104,8 @@ export default {
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
+  'pdf-to-epub.name': 'PDF से EPUB',
+  'pdf-to-epub.description': 'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
   'pdf-to-word.name': 'PDF से Word',
