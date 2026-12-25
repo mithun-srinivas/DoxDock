@@ -62,6 +62,8 @@ export default {
   'ebook-to-pdf.description': 'EPUB, TXT या HTML से PDF बनाएँ।',
   'edit-pdf.name': 'PDF संपादित करें',
   'edit-pdf.description': 'टेक्स्ट, आकृतियाँ और तस्वीरें जोड़ें या अंश हाइलाइट करें।',
+  'exif-viewer.name': 'फ़ोटो का EXIF और GPS',
+  'exif-viewer.description': 'कैमरा, लेंस, तारीख और स्थान की जानकारी देखें।',
   'extract-pdf-images.name': 'PDF से तस्वीरें निकालें',
   'extract-pdf-images.description': 'तस्वीरें अलग-अलग या ZIP में डाउनलोड करें।',
   'extract-text.name': 'टेक्स्ट निकालें',
