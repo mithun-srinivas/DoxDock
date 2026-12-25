@@ -42,7 +42,7 @@ export default defineConfig({
       // Precache everything the app needs, including the pdf.js worker and wasm.
       workbox: {
         importScripts: ['share-target.js'],
-        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff,woff2,wasm,onnx,gz}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,woff,woff2,wasm,onnx,gz}'],
         // The contributor-badge page is a standalone, online-only page; keep its
         // page and its (large, avatar-laden) data file out of the app precache
         // so every user isn't forced to download them.
