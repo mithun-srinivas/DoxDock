@@ -54,6 +54,8 @@ export default {
   'convert-image.description': 'PNG, JPEG, WebP और AVIF के बीच बदलें।',
   'crop-image.name': 'तस्वीर काटें',
   'crop-image.description': 'रखने के लिए क्षेत्र चुनें और बाकी हिस्सा हटाएँ।',
+  'shape-crop.name': 'गोल और घुमावदार क्रॉप',
+  'shape-crop.description': 'तस्वीर को गोल काटें या कोने घुमावदार करें, पारदर्शी PNG के रूप में।',
   'crop-pdf.name': 'PDF काटें',
   'crop-pdf.description': 'हाशिए या पन्नों के चुने हुए हिस्से काटें।',
   'csv-to-pdf.name': 'CSV से PDF',
