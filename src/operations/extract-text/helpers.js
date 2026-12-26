@@ -1,17 +1,18 @@
-import { extractPdfText } from '../../lib/extractText.js'
+import { extractPdfText, mapPdfPages } from '../../lib/extractText.js'
+import { readLines, toMarkdown } from '../pdf-to-markdown/markdown.js'
 
-export async function extractText(file, opts, onProgress) {
-  const { format = 'text' } = opts || {}
-  const pages = await extractPdfText(file, onProgress)
-  const nonEmpty = pages.some((p) => p.trim())
-  if (!nonEmpty) {
-    throw new Error('No text found. This looks like a scanned/image-only PDF — DoxDock does not do OCR.')
+export async function extractText(file, { format = 'text' } = {}, onProgress) {
+  const markdown = format === 'markdown'
+  const pages = markdown
+    ? toMarkdown(await mapPdfPages(file, onProgress, readLines))
+    : await extractPdfText(file, onProgress)
+  const emptyPages = []
+  pages.forEach((page, index) => {
+    if (!page.trim()) emptyPages.push(index + 1)
+  })
+  return {
+    text: markdown ? pages.filter(Boolean).join('\n\n---\n\n') : pages.join('\n\n\f\n\n').trim(),
+    pageCount: pages.length,
+    emptyPages,
   }
-  let out
-  if (format === 'markdown') {
-    out = pages.map((p, i) => `## Page ${i + 1}\n\n${p}`).join('\n\n---\n\n')
-  } else {
-    out = pages.join('\n\n\f\n\n') // form-feed between pages
-  }
-  return { text: out, pageCount: pages.length }
 }

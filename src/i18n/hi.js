@@ -112,6 +112,9 @@ export default {
   'pdf-to-epub.description': 'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
+  'pdf-to-markdown.name': 'PDF से Markdown',
+  'pdf-to-markdown.description': 'PDF से शीर्षक, सूचियाँ, कोड और सरल तालिकाएँ Markdown में निकालें।',
+  'pdf-to-markdown.notes': 'फ़ॉन्ट और दूरी से संरचना का अनुमान लगाया जाता है। जटिल लेआउट के लिए सादा टेक्स्ट चुनें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
@@ -121,8 +124,10 @@ export default {
   'qr-code.name': 'QR कोड बनाएँ',
   'qr-code.description': 'टेक्स्ट या लिंक से QR कोड बनाएँ।',
   'passport-photo.name': 'पासपोर्ट और पहचान पत्र की फ़ोटो बनाएँ',
-  'passport-photo.description': 'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
-  'passport-photo.notes': 'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
+  'passport-photo.description':
+    'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
+  'passport-photo.notes':
+    'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
   'qr-reader.name': 'QR कोड पढ़ें',
   'qr-reader.description': 'तस्वीर से QR कोड पढ़ें।',
   'redact-image.name': 'तस्वीर में जानकारी छिपाएँ',
@@ -170,4 +175,6 @@ export default {
   'word-counter.description': 'टेक्स्ट या PDF के शब्द, अक्षर, पंक्तियाँ और पढ़ने का समय गिनें।',
   'word-counter.notes':
     'पढ़ने का समय 200 शब्द प्रति मिनट मानकर निकाला जाता है। PDF में पंक्तियों की संख्या अनुमानित होती है, और स्कैन की गई PDF में गिनने लायक टेक्स्ट नहीं होता। चीनी जैसी बिना स्पेस वाली भाषाओं के शब्द अलग नहीं किए जाते।',
+  'barcode-generator.name': '1D बारकोड जनरेटर',
+  'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }
