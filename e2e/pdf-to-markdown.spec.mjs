@@ -77,3 +77,18 @@ test('converts offline, preserves the preview in the download and flags scans', 
   await expect(preview).toHaveCount(0)
   expect(external).toEqual([])
 })
+
+test('Extract Text still defaults to plain text and exports the preview as a .txt file', async ({ page }) => {
+  await page.goto('/extract-text')
+  await page.locator('main input[type=file]').setInputFiles(await samplePdf())
+  await expect(page.getByRole('combobox', { name: 'Output' })).toHaveValue('text')
+  await page.getByRole('button', { name: 'Extract text', exact: true }).click()
+  const preview = page.getByLabel('Plain text preview')
+  await expect(preview).toHaveValue(/^Field notes\s+Weekly review[\s\S]*total = 42 \+ 35$/)
+  await expect(page.getByText(/Pages without text: 2/)).toBeVisible()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download .txt' }).click()
+  const file = await download
+  expect(file.suggestedFilename()).toBe('field.notes.txt')
+  expect(await readFile(await file.path(), 'utf8')).toBe(await preview.inputValue())
+})
