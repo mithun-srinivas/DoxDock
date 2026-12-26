@@ -109,6 +109,9 @@ export default {
   'page-numbers-pdf.description': 'PDF के पन्नों पर संख्या लगाएँ।',
   'palette.name': 'रंग निकालें',
   'palette.description': 'तस्वीर के प्रमुख रंग खोजें।',
+  'pdf-margins.name': 'PDF मार्जिन जोड़ें',
+  'pdf-margins.description': 'बाइंडिंग, नोट्स या प्रिंटिंग के लिए हर PDF पन्ने के चारों ओर सफ़ेद हाशिया जोड़ें।',
+  'pdf-margins.notes': 'मूल पन्ने को बड़े सफ़ेद पन्ने पर एम्बेड किया जाता है ताकि वेक्टर टेक्स्ट चयन योग्य रहे। एन्क्रिप्टेड PDF समर्थित नहीं हैं।',
   'pdf-metadata.name': 'PDF मेटाडेटा बदलें',
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
@@ -117,6 +120,9 @@ export default {
   'pdf-to-epub.description': 'टेक्स्ट-आधारित PDF को EPUB 3 ई-बुक में बदलें।',
   'pdf-to-images.name': 'PDF से तस्वीरें',
   'pdf-to-images.description': 'पन्नों को तस्वीरों में बदलें।',
+  'pdf-to-markdown.name': 'PDF से Markdown',
+  'pdf-to-markdown.description': 'PDF से शीर्षक, सूचियाँ, कोड और सरल तालिकाएँ Markdown में निकालें।',
+  'pdf-to-markdown.notes': 'फ़ॉन्ट और दूरी से संरचना का अनुमान लगाया जाता है। जटिल लेआउट के लिए सादा टेक्स्ट चुनें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
@@ -126,8 +132,10 @@ export default {
   'qr-code.name': 'QR कोड बनाएँ',
   'qr-code.description': 'टेक्स्ट या लिंक से QR कोड बनाएँ।',
   'passport-photo.name': 'पासपोर्ट और पहचान पत्र की फ़ोटो बनाएँ',
-  'passport-photo.description': 'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
-  'passport-photo.notes': 'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
+  'passport-photo.description':
+    'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
+  'passport-photo.notes':
+    'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
   'pencil-sketch.name': 'पेंसिल स्केच',
   'pencil-sketch.description': 'तस्वीर को साफ़ पेंसिल स्केच और किनारों की रूपरेखा में बदलें और PNG के रूप में डाउनलोड करें।',
   'pencil-sketch.notes': 'आपके डिवाइस पर ही स्थानीय सोबेल एज डिटेक्शन का उपयोग होता है। रेखाओं का विवरण बदलने के लिए सीमा और गहराई समायोजित करें।',
@@ -174,4 +182,6 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'barcode-generator.name': '1D बारकोड जनरेटर',
+  'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }
