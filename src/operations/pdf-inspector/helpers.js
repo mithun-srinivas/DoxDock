@@ -75,7 +75,7 @@ export async function getPdfEmbeddedFonts(pdf) {
         const font = page.commonObjs.get(fontId)
         fonts.add(font.name || font.loadedName || fontId)
       } catch {
-        fonts.add(fontId)
+        // A font that could not be resolved is not reported as embedded.
       }
     }
   }
@@ -87,8 +87,6 @@ export async function inspectPdf(file) {
   const bytes = new Uint8Array(await file.arrayBuffer())
   const header = new TextDecoder('latin1').decode(bytes.subarray(0, Math.min(bytes.length, 1024)))
   const version = header.match(/%PDF-(\d\.\d)/)?.[1] || 'Unknown'
-  const source = new TextDecoder('latin1').decode(bytes)
-  const encrypted = /\/Encrypt\b/.test(source)
 
   let pdf
   try {
@@ -105,8 +103,8 @@ export async function inspectPdf(file) {
     const pages = await getPdfPageInfo(pdf)
     const fonts = await getPdfEmbeddedFonts(pdf)
     return {
-      version,
-      encrypted: encrypted || Boolean(info?.IsEncrypted),
+      version: info?.PDFFormatVersion || version,
+      encrypted: Boolean(info?.EncryptFilterName),
       pages,
       metadata: getPdfMetadata(info, metadata),
       fonts,
