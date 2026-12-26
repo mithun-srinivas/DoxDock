@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { decode, dimsOf, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import RegionPicker from './RegionPicker.jsx'
 import { redactImage, STRENGTHS, DEFAULT_STRENGTH } from './helpers.js'
@@ -22,6 +23,7 @@ export default function RedactImage() {
   const [mode, setMode] = useState('pixelate')
   const [strength, setStrength] = useState(DEFAULT_STRENGTH)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const url = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
   useEffect(() => () => url && URL.revokeObjectURL(url), [url])
@@ -52,7 +54,15 @@ export default function RedactImage() {
     setter(value)
     reset()
   }
-  const go = () => run((p) => redactImage(file, regions, { mode, strength }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      redactImage(file, regions, { mode, strength }, p),
+    )
+
+    if (output) {
+      await trackFiles([file], 'redact-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

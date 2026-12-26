@@ -8,7 +8,7 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes } from '../../lib/format.js'
 import { processBatch } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 const OPERATIONS = [
     { id: 'compress-pdf', name: 'Compress PDF' },
     { id: 'grayscale-pdf', name: 'Grayscale PDF' },
@@ -364,6 +364,7 @@ export default function BatchPdfProcessing() {
     const [statuses, setStatuses] = useState([])
 
     const { running, progress, error, result, run, reset } = useJob()
+    const { trackFiles } = useRecentFiles()
 
     const update = (key, value) => {
         setOptions((previous) => ({
@@ -408,7 +409,8 @@ export default function BatchPdfProcessing() {
         reset()
     }
 
-    const go = () => {
+
+    const go = async () => {
         setStatuses(
             files.map((file) => ({
                 name: file.name,
@@ -417,7 +419,7 @@ export default function BatchPdfProcessing() {
             })),
         )
 
-        run(async (onProgress) => {
+        const output = await run(async (onProgress) => {
             const batchResult = await processBatch(
                 files,
                 operation,
@@ -443,10 +445,14 @@ export default function BatchPdfProcessing() {
                 filename: 'batch-processed.zip',
                 successfulCount: batchResult.successfulFiles.length,
                 failedCount: batchResult.failures.length,
+                successfulSourceFiles: batchResult.successfulSourceFiles,
             }
         })
-    }
 
+        if (output?.successfulSourceFiles?.length > 0) {
+            await trackFiles(output.successfulSourceFiles, 'batch-pdf-processing')
+        }
+    }
     return (
         <div className="space-y-6">
             <div>

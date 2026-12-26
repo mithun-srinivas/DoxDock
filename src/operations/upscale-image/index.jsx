@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { upscaleImages } from './helpers.js'
 
@@ -12,12 +13,19 @@ export default function UpscaleImage() {
   const [files, setFiles] = useState([])
   const [scale, setScale] = useState(2)
   const { running, slow, progress, error, result, run, reset, cancel } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (next) => {
     setFiles(next)
     reset()
   }
-  const go = () => run((p) => upscaleImages(files, { scale }, p))
+  const go = async () => {
+    const output = await run((p) => upscaleImages(files, { scale }, p))
+
+    if (output) {
+      await trackFiles(files, 'upscale-image')
+    }
+  }
 
   const total = files.reduce((sum, f) => sum + f.size, 0)
 

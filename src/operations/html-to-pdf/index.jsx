@@ -1,9 +1,11 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
+import { useSharedFile } from '../../lib/share.js'
 import { formatCharCount } from '../../lib/format.js'
 import { htmlToPdf } from './helpers.js'
 
@@ -21,13 +23,46 @@ export default function HtmlToPdf() {
   const [pageSize, setPageSize] = useState('A4')
   const [fontSize, setFontSize] = useState(11)
   const { running, progress, error, result, run } = useJob()
+  const { trackFiles } = useRecentFiles()
+  const [sourceFile, setSourceFile] = useState(null)
+
+  const handleFiles = useCallback((files) => {
+    const file = files[0]
+    if (!file) return
+
+    file.text().then((content) => {
+      setText(content)
+      setSourceFile(file)
+    })
+  }, [])
+
+  useSharedFile(handleFiles)
 
   const loadFile = (e) => {
-    const f = e.target.files?.[0]
-    if (f) f.text().then(setText)
+    const file = e.target.files?.[0]
+
+    if (file) {
+      handleFiles([file])
+    }
+
     e.target.value = ''
   }
-  const go = () => run((p) => htmlToPdf(text, { pageSize, fontSize: Number(fontSize) }, p).then((blob) => ({ blob, filename: 'document.pdf' })))
+  const go = async () => {
+    const output = await run((p) =>
+      htmlToPdf(
+        text,
+        { pageSize, fontSize: Number(fontSize) },
+        p,
+      ).then((blob) => ({
+        blob,
+        filename: 'document.pdf',
+      })),
+    )
+
+    if (output && sourceFile) {
+      await trackFiles([sourceFile], 'html-to-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

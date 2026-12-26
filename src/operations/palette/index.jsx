@@ -4,6 +4,7 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { extractPalette } from './helpers.js'
@@ -24,6 +25,7 @@ export default function PaletteExtractor() {
     run,
     reset,
   } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0] || null)
@@ -31,18 +33,22 @@ export default function PaletteExtractor() {
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (!file) return
 
     setCopied(null)
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       extractPalette(
         file,
         { count: Number(count) },
         onProgress,
       ),
     )
+
+    if (output && output.length > 0) {
+      await trackFiles([file], 'palette')
+    }
   }
 
   const copyColor = async (color) => {

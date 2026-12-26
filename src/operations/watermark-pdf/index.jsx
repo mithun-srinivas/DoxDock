@@ -7,7 +7,7 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { addWatermark } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function WatermarkPdf() {
   const [file, setFile] = useState(null)
   const [text, setText] = useState('CONFIDENTIAL')
@@ -18,16 +18,35 @@ export default function WatermarkPdf() {
   const [layout, setLayout] = useState('center')
   const { running, progress, error, result, run, reset } = useJob()
 
+  const { trackFiles } = useRecentFiles()
+
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
-      addWatermark(file, { text, fontSize: Number(fontSize), opacity: Number(opacity), angle: Number(angle), color, layout }, p).then(
-        (blob) => ({ blob, filename: `${baseName(file.name)}-watermarked.pdf` }),
-      ),
+  const go = async () => {
+    const output = await run((p) =>
+      addWatermark(
+        file,
+        {
+          text,
+          fontSize: Number(fontSize),
+          opacity: Number(opacity),
+          angle: Number(angle),
+          color,
+          layout,
+        },
+        p,
+      ).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}-watermarked.pdf`,
+      })),
     )
+
+    if (output) {
+      await trackFiles([file], 'watermark-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

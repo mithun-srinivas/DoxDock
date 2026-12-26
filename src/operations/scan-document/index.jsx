@@ -7,6 +7,7 @@ import Note from '../../components/Note.jsx'
 import Progress from '../../components/Progress.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 import {
   autoCropDocument,
@@ -32,6 +33,7 @@ export default function ScanDocument() {
   const [processing, setProcessing] = useState(false)
 
   const { run, result, error, progress, running } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const stopCamera = () => {
     const stream = streamRef.current
@@ -136,7 +138,7 @@ export default function ScanDocument() {
     }
   }, [])
 
-  const addScan = async (canvas, name) => {
+  const addScan = async (canvas, name, sourceFile = null) => {
     setProcessing(true)
 
     try {
@@ -157,6 +159,7 @@ export default function ScanDocument() {
           blob,
           url,
           name: name || `Scan ${current.length + 1}.jpg`,
+          sourceFile,
         },
       ])
     } finally {
@@ -195,7 +198,7 @@ export default function ScanDocument() {
       for (const file of selectedFiles) {
         const canvas = await imageFileToScan(file)
 
-        await addScan(canvas, file.name)
+        await addScan(canvas, file.name, file)
       }
     } catch (err) {
       console.error(err)
@@ -231,7 +234,19 @@ export default function ScanDocument() {
       return
     }
 
-    await run((onProgress) => scansToPdf(pages, onProgress))
+    const output = await run((onProgress) =>
+      scansToPdf(pages, onProgress),
+    )
+
+    if (output) {
+      const sourceFiles = pages
+        .map((page) => page.sourceFile)
+        .filter(Boolean)
+
+      if (sourceFiles.length > 0) {
+        await trackFiles(sourceFiles, 'scan-document')
+      }
+    }
   }
 
   const output = result

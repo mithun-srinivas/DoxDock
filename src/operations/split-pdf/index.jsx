@@ -8,6 +8,7 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName, parsePageRanges } from '../../lib/format.js'
 import { splitPdf } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 export default function SplitPdf() {
   const [file, setFile] = useState(null)
@@ -20,7 +21,7 @@ export default function SplitPdf() {
   const [halfKind, setHalfKind] = useState('pages')
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
-
+  const { trackFiles } = useRecentFiles()
   // Validate the ranges input as the user types, using the same parser the
   // job itself uses, so an invalid range is caught before "Split PDF" runs
   // instead of failing partway through the job.
@@ -45,9 +46,19 @@ export default function SplitPdf() {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) => splitPdf(file, { mode, ranges, sizeMb, everyN, phrase, caseSensitive, halfKind }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      splitPdf(
+        file,
+        { mode, ranges, sizeMb, everyN, phrase, caseSensitive, halfKind },
+        p,
+      ),
+    )
 
+    if (output) {
+      await trackFiles([file], 'split-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone
@@ -67,7 +78,7 @@ export default function SplitPdf() {
               {formatBytes(file.size)}
               {pageCount != null && ` · ${pageCount} page${pageCount === 1 ? '' : 's'}`}
             </span>
-          </div>
+          </div >
 
           <div className="card space-y-4 p-4">
             <fieldset className="space-y-2">
@@ -255,21 +266,26 @@ export default function SplitPdf() {
             Split PDF
           </button>
         </>
-      )}
+      )
+      }
 
       {running && progress && <Progress value={progress.value} message={progress.message} />}
-      {error && (
-        <Note type="error" title="Split failed">
-          {error}
-        </Note>
-      )}
-      {result && !running && (
-        <ResultGallery
-          results={result}
-          preview={false}
-          zipName={`${baseName(file?.name || 'split')}-split.zip`}
-        />
-      )}
-    </div>
+      {
+        error && (
+          <Note type="error" title="Split failed">
+            {error}
+          </Note>
+        )
+      }
+      {
+        result && !running && (
+          <ResultGallery
+            results={result}
+            preview={false}
+            zipName={`${baseName(file?.name || 'split')}-split.zip`}
+          />
+        )
+      }
+    </div >
   )
 }

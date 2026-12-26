@@ -8,20 +8,26 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes } from '../../lib/format.js'
 import { extractPdfImages } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function ExtractPdfImages() {
   const [file, setFile] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
-
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
 
-  const extract = () =>
-    run((onProgress) => extractPdfImages(file, onProgress))
+  const extract = async () => {
+    const output = await run((onProgress) =>
+      extractPdfImages(file, onProgress),
+    )
 
+    if (output && output.images.length > 0) {
+      await trackFiles([file], 'extract-pdf-images')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" hint="Images embedded in the PDF will be extracted" icon="fileText" />

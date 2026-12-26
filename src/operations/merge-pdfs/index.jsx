@@ -7,11 +7,13 @@ import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { mergePdfs } from './helpers.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 export default function MergePdfs() {
   const [files, setFiles] = useState([])
   const [notice, setNotice] = useState('')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const add = (incoming) => {
     const newFiles = incoming.filter((f) =>
@@ -35,7 +37,18 @@ export default function MergePdfs() {
       return next
     })
 
-  const merge = () => run((p) => mergePdfs(files, p).then((blob) => ({ blob, filename: 'merged.pdf' })))
+  const merge = async () => {
+    const output = await run((p) =>
+      mergePdfs(files, p).then((blob) => ({
+        blob,
+        filename: 'merged.pdf',
+      })),
+    )
+
+    if (output) {
+      await trackFiles(files, 'merge-pdfs')
+    }
+  }
 
   return (
     <div className="space-y-6">

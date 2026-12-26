@@ -8,12 +8,13 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
 import { METADATA_FIELDS, emptyMetadata, readPdfMetadata, writePdfMetadata } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function PdfMetadata() {
   const [file, setFile] = useState(null)
   const [meta, setMeta] = useState(null)
   const [loadError, setLoadError] = useState('')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
 
   const pick = async (files) => {
@@ -31,13 +32,18 @@ export default function PdfMetadata() {
 
   const setField = (key) => (e) => setMeta({ ...meta, [key]: e.target.value })
 
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       writePdfMetadata(file, meta, p).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-metadata.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'pdf-metadata')
+    }
+  }
 
   return (
     <div className="space-y-6">

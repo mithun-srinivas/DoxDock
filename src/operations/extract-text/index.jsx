@@ -4,6 +4,7 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { downloadText } from '../../lib/download.js'
 import { extractText } from './helpers.js'
@@ -16,6 +17,7 @@ export default function ExtractText({ defaultFormat = 'text' }) {
   const markdown = format === 'markdown'
   const preview = markdown ? 'Markdown' : 'Plain text'
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
   const wordCount = result?.text.match(/[\p{L}\p{N}]\S*/gu)?.length ?? 0
   const charCount = result?.text?.length ?? 0
@@ -25,9 +27,13 @@ export default function ExtractText({ defaultFormat = 'text' }) {
     setCopyStatus('')
     reset()
   }
-  function go(nextFormat) {
+  const go = async (nextFormat) => {
     setCopyStatus('')
-    run((p) => extractText(file, { format: nextFormat }, p))
+    const output = await run((p) => extractText(file, { format: nextFormat }, p))
+
+    if (output) {
+      await trackFiles([file], 'extract-text')
+    }
   }
 
   const copy = async () => {

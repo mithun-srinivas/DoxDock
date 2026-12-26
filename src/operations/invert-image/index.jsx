@@ -7,18 +7,26 @@ import ImageResult from '../../components/ImageResult.jsx'
 import Icon from '../../components/Icon.jsx'
 import { invertImage } from './helper'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 
 export default function InvertImage() {
   const { t } = useLanguage()
   const [file, setFile] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => invertImage(file, p))
+  const go = async () => {
+    const output = await run((p) => invertImage(file, p))
+
+    if (output) {
+      await trackFiles([file], 'invert-image')
+    }
+  }
 
   return (
     <div className="space-y-6">
