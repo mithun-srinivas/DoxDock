@@ -61,24 +61,36 @@ export async function getPdfPageInfo(pdf) {
   return pages
 }
 
-/** Collect the font names referenced by page text operators. */
+/** Collect readable names of embedded PDF fonts. */
 export async function getPdfEmbeddedFonts(pdf) {
   const fonts = new Set()
+
   for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
     const page = await pdf.getPage(pageNumber)
     const operatorList = await page.getOperatorList()
+
     for (let i = 0; i < operatorList.fnArray.length; i += 1) {
       if (operatorList.fnArray[i] !== pdfjsLib.OPS.setFont) continue
+
       const fontId = operatorList.argsArray[i]?.[0]
       if (!fontId) continue
+
       try {
         const font = page.commonObjs.get(fontId)
-        fonts.add(font.name || font.loadedName || fontId)
+
+        if (font?.attached) {
+          const name = font.name || font.fontExtraProperties?.name
+
+          if (name && name.toLowerCase() !== 'sans-serif') {
+            fonts.add(name)
+          }          
+        }
       } catch {
-        // A font that could not be resolved is not reported as embedded.
+        // Ignore fonts that cannot be resolved.
       }
     }
   }
+
   return [...fonts].sort((a, b) => a.localeCompare(b))
 }
 
@@ -95,13 +107,18 @@ export async function inspectPdf(file) {
     if (error?.name === 'PasswordException') {
       return { version, encrypted: true, pages: [], metadata: [], fonts: [], pageCount: null }
     }
-    throw new Error('Could not read this PDF. It may be damaged or use unsupported encryption.')
+
+    throw new Error(
+      'Could not read this PDF. It may be damaged or use unsupported encryption.',
+      { cause: error },
+    )
   }
 
   try {
     const { info, metadata } = await pdf.getMetadata()
     const pages = await getPdfPageInfo(pdf)
     const fonts = await getPdfEmbeddedFonts(pdf)
+
     return {
       version: info?.PDFFormatVersion || version,
       encrypted: Boolean(info?.EncryptFilterName),

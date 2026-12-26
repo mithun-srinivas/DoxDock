@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { getPdfMetadata, getPdfPageInfo } from './helpers.js'
+
+vi.mock('../../lib/pdfjs.js', () => ({
+  loadPdf: vi.fn(),
+  pdfjsLib: {
+    OPS: {
+      setFont: 1,
+    },
+  },
+}))
+
+import { getPdfMetadata, getPdfPageInfo, getPdfEmbeddedFonts } from './helpers.js'
 
 describe('getPdfMetadata', () => {
   it('returns available document information as labeled rows', () => {
@@ -57,5 +67,32 @@ describe('getPdfPageInfo', () => {
 
   it('supports a PDF with no pages', async () => {
     await expect(getPdfPageInfo({ numPages: 0, getPage: vi.fn() })).resolves.toEqual([])
+  })
+})
+describe('getPdfEmbeddedFonts', () => {
+  it('returns unique, sorted font names', async () => {
+    const fontObjects = {
+      font1: { name: 'Arial', attached: true },
+      font2: { name: 'Times New Roman', attached: true },
+      font3: { name: 'Arial', attached: true },
+    }
+
+    const pdf = {
+      numPages: 1,
+      getPage: vi.fn(async () => ({
+        getOperatorList: async () => ({
+          fnArray: [1, 1, 1],
+          argsArray: [['font1'], ['font2'], ['font3']],
+        }),
+        commonObjs: {
+          get: (id) => fontObjects[id],
+        },
+      })),
+    }
+
+    await expect(getPdfEmbeddedFonts(pdf)).resolves.toEqual([
+      'Arial',
+      'Times New Roman',
+    ])
   })
 })
