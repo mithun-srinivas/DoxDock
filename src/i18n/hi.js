@@ -135,6 +135,8 @@ export default {
   'rotate-flip-image.description': 'तस्वीर की दिशा बदलें।',
   'rotate-pdf.name': 'PDF घुमाएँ',
   'rotate-pdf.description': 'PDF के पन्ने घुमाएँ।',
+  'insert-blank-pages.name': 'खाली पन्ने जोड़ें',
+  'insert-blank-pages.description': 'PDF की शुरुआत, अंत, चुने हुए पन्नों के बाद या हर N पन्नों के बाद खाली पन्ने जोड़ें।',
   'sanitize-pdf.name': 'PDF साफ़ करें',
   'sanitize-pdf.description': 'दस्तावेज़ से छिपा हुआ डेटा हटाएँ।',
   'scan-document.name': 'दस्तावेज़ स्कैन करें',
