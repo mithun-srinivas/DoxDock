@@ -5,13 +5,7 @@ import { loadPdf } from './pdfjs.js'
 // is readable. Works for text-based PDFs; scanned/image PDFs contain no text
 // layer and will come back empty (we surface that to the user).
 export async function extractPdfText(file, onProgress) {
-  const data = new Uint8Array(await file.arrayBuffer())
-  const pdf = await loadPdf(data)
-  const pages = []
-  for (let i = 1; i <= pdf.numPages; i++) {
-    onProgress?.((i - 1) / pdf.numPages, `Reading page ${i} of ${pdf.numPages}…`)
-    const page = await pdf.getPage(i)
-    const content = await page.getTextContent()
+  return mapPdfPages(file, onProgress, (content) => {
     let text = ''
     let lastY = null
     for (const item of content.items) {
@@ -26,9 +20,27 @@ export async function extractPdfText(file, onProgress) {
       text += item.str
       lastY = y
     }
-    pages.push(text.replace(/[ \t]+\n/g, '\n').trim())
-    page.cleanup?.()
+    return text.replace(/[ \t]+\n/g, '\n').trim()
+  })
+}
+
+// Process one page at a time so callers can discard pdf.js objects immediately.
+export async function mapPdfPages(file, onProgress, convert) {
+  const pdf = await loadPdf(new Uint8Array(await file.arrayBuffer()))
+  const pages = []
+  try {
+    for (let i = 1; i <= pdf.numPages; i++) {
+      onProgress?.((i - 1) / pdf.numPages, `Reading page ${i} of ${pdf.numPages}…`)
+      const page = await pdf.getPage(i)
+      try {
+        pages.push(convert(await page.getTextContent()))
+      } finally {
+        page.cleanup()
+      }
+    }
+    onProgress?.(1, 'Done')
+    return pages
+  } finally {
+    await pdf.cleanup()
   }
-  onProgress?.(1, 'Done')
-  return pages
 }
