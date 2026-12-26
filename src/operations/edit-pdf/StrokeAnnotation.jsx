@@ -7,7 +7,19 @@ const DIRECTIONS = {
   ArrowDown: [0, 1],
 }
 
-function move(annotation, dx, dy, endpoint) {
+function move(annotation, dx, dy, endpoint, { widthPt, heightPt }) {
+  // Limit the whole gesture so ink keeps its shape at the page edges.
+  const points = annotation.points ?? [
+    { x: annotation.x1, y: annotation.y1 },
+    { x: annotation.x2, y: annotation.y2 },
+  ]
+  const moving = endpoint ? [points[endpoint - 1]] : points
+  for (const { x, y } of moving) {
+    dx = Math.max(-x, Math.min(widthPt - x, dx))
+    dy = Math.max(-y, Math.min(heightPt - y, dy))
+  }
+  if (!dx && !dy) return null
+
   if (endpoint === 1) return { x1: annotation.x1 + dx, y1: annotation.y1 + dy }
   if (endpoint === 2) return { x2: annotation.x2 + dx, y2: annotation.y2 + dy }
   if (annotation.type === 'draw') {
@@ -21,7 +33,8 @@ function move(annotation, dx, dy, endpoint) {
   }
 }
 
-export default function StrokeAnnotation({ annotation, scale, selectTool, selected, onSelect, onCommit }) {
+export default function StrokeAnnotation({ annotation, dims, selectTool, selected, onSelect, onCommit }) {
+  const { scale } = dims
   const drag = useRef(null)
   const [preview, setPreview] = useState(null)
   const line = annotation.type === 'line'
@@ -31,42 +44,41 @@ export default function StrokeAnnotation({ annotation, scale, selectTool, select
     if (!selectTool || event.button !== 0 || drag.current) return
     event.stopPropagation()
     event.currentTarget.setPointerCapture(event.pointerId)
-    const endpoint = Number(event.target.dataset.endpoint)
+    const endpoint = Number(event.target.dataset.endpoint ?? 0)
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, endpoint }
     onSelect(annotation.id)
   }
 
-  const pointerOffset = (event) => {
+  const pointerMove = (event) => {
     const gesture = drag.current
-    return [(event.clientX - gesture.x) / scale, (event.clientY - gesture.y) / scale]
+    const dx = (event.clientX - gesture.x) / scale
+    const dy = (event.clientY - gesture.y) / scale
+    return move(annotation, dx, dy, gesture.endpoint, dims)
   }
 
   const update = (event) => {
     if (drag.current?.pointerId !== event.pointerId) return
-    const [dx, dy] = pointerOffset(event)
-    setPreview(move(annotation, dx, dy, drag.current.endpoint))
+    setPreview(pointerMove(event))
   }
 
   const finish = (event) => {
     if (drag.current?.pointerId !== event.pointerId) return
-    const [dx, dy] = pointerOffset(event)
-    const { endpoint } = drag.current
+    const patch = event.type === 'pointerup' ? pointerMove(event) : null
     drag.current = null
     setPreview(null)
-    if (event.type === 'pointerup' && (dx || dy)) {
-      onCommit(annotation.id, move(annotation, dx, dy, endpoint))
-    }
+    if (patch) onCommit(annotation.id, patch)
   }
 
   const keyMove = (event) => {
     const direction = DIRECTIONS[event.key]
-    if (!selectTool || !direction || event.altKey || event.ctrlKey || event.metaKey) return
+    if (!selectTool || drag.current || !direction || event.altKey || event.ctrlKey || event.metaKey) return
     event.preventDefault()
     event.stopPropagation()
     const step = event.shiftKey ? 10 : 1
-    const endpoint = Number(event.target.dataset.endpoint)
+    const endpoint = Number(event.target.dataset.endpoint ?? 0)
     onSelect(annotation.id)
-    onCommit(annotation.id, move(annotation, direction[0] * step, direction[1] * step, endpoint))
+    const patch = move(annotation, direction[0] * step, direction[1] * step, endpoint, dims)
+    if (patch) onCommit(annotation.id, patch)
   }
 
   const geometry = line
@@ -108,12 +120,16 @@ export default function StrokeAnnotation({ annotation, scale, selectTool, select
           style={{ pointerEvents: 'stroke', cursor: 'move' }}
         />
       )}
-      {selectTool && selected && line &&
+      {selectTool &&
+        selected &&
+        line &&
         [1, 2].map((endpoint) => (
           <circle
             key={endpoint}
             role="group"
-            aria-label={endpoint === 1 ? 'Adjust line start with arrow keys' : 'Adjust line end with arrow keys'}
+            aria-label={
+              endpoint === 1 ? 'Adjust line start with arrow keys' : 'Adjust line end with arrow keys'
+            }
             tabIndex={0}
             cx={endpoint === 1 ? geometry.x1 : geometry.x2}
             cy={endpoint === 1 ? geometry.y1 : geometry.y2}

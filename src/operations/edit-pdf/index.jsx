@@ -601,7 +601,7 @@ export default function EditPdf() {
                     <StrokeAnnotation
                       key={a.id}
                       annotation={a}
-                      scale={scale}
+                      dims={dims}
                       selectTool={tool === 'select'}
                       selected={selectedId === a.id}
                       onSelect={setSelectedId}

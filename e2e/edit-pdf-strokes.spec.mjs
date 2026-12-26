@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test'
 import { PDFDocument } from 'pdf-lib'
 
-test('moves ink and lines, adjusts both line endpoints, and undoes a move', async ({ page }) => {
+test('moves ink and lines, adjusts both line endpoints, and undoes a move', async ({ page, context }) => {
   const pdf = await PDFDocument.create()
   pdf.addPage([400, 500])
   await page.goto('/edit-pdf?standalone=1')
-  await page.setInputFiles('input[type="file"]', {
+  const picker = page.locator('input[accept*="pdf"]')
+  await expect(picker).toBeAttached()
+  await context.setOffline(true)
+  await picker.setInputFiles({
     name: 'strokes.pdf',
     mimeType: 'application/pdf',
     buffer: Buffer.from(await pdf.save()),
@@ -31,7 +34,9 @@ test('moves ink and lines, adjusts both line endpoints, and undoes a move', asyn
   await tool('Select / move').click()
   await surface.scrollIntoViewIfNeeded()
 
-  const ink = page.getByRole('group', { name: 'Move ink stroke with arrow keys' }).locator('polyline[stroke="#e11d48"]')
+  const ink = page
+    .getByRole('group', { name: 'Move ink stroke with arrow keys' })
+    .locator('polyline:not([aria-hidden])')
   const oldPoints = await ink.getAttribute('points')
   await drag(90, 65, 110, 90)
   await expect(ink).not.toHaveAttribute('points', oldPoints)
@@ -39,7 +44,9 @@ test('moves ink and lines, adjusts both line endpoints, and undoes a move', asyn
   await expect(ink).toHaveAttribute('points', oldPoints)
 
   await surface.scrollIntoViewIfNeeded()
-  const line = page.getByRole('group', { name: 'Move line with arrow keys' }).locator('line[stroke="#e11d48"]')
+  const line = page
+    .getByRole('group', { name: 'Move line with arrow keys' })
+    .locator('line:not([aria-hidden])')
   const coordinate = async (name) => Number(await line.getAttribute(name))
   await drag(100, 130, 120, 145)
   await expect.poll(() => coordinate('x1')).toBeCloseTo(70, 1)
@@ -54,4 +61,11 @@ test('moves ink and lines, adjusts both line endpoints, and undoes a move', asyn
   await end.press('Shift+ArrowRight')
   await expect.poll(() => coordinate('x2')).toBeGreaterThan(170)
   await expect.poll(() => coordinate('x1')).toBeCloseTo(60, 1)
+
+  await surface.scrollIntoViewIfNeeded()
+  await drag(60, 160, -10, 160)
+  await expect.poll(() => coordinate('x1')).toBeCloseTo(0, 1)
+  await tool('Undo').click()
+  await expect.poll(() => coordinate('x1')).toBeCloseTo(60, 1)
+  await expect.poll(() => coordinate('x2')).toBeGreaterThan(170)
 })
