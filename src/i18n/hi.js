@@ -70,6 +70,8 @@ export default {
   'favicon.description': 'एक तस्वीर से फ़ेविकॉन और ICO बनाएँ।',
   'file-hash.name': 'फ़ाइल का हैश जाँचें',
   'file-hash.description': 'SHA-256 चेकसम निकालें और मिलाएँ।',
+  'word-counter.name': 'शब्द गणक',
+  'word-counter.description': 'टेक्स्ट या PDF के शब्द, अक्षर, पंक्तियाँ, पृष्ठ और पढ़ने का समय गिनें।',
   'fill-form-pdf.name': 'PDF फ़ॉर्म भरें',
   'fill-form-pdf.description': 'फ़ॉर्म भरें और चाहें तो फ़ील्ड स्थायी बनाएँ।',
   'flatten-pdf.name': 'PDF समतल करें',
