@@ -7,6 +7,7 @@ import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
 import { downloadBlob } from '../../lib/download.js'
 import { openForRender, renderPage, prepareImage, exportEditedPdf, FONT_CSS } from './helpers.js'
+import PageThumbRail from './PageThumbRail.jsx'
 
 const FONT_OPTIONS = ['Helvetica', 'Times', 'Courier']
 
@@ -208,11 +209,11 @@ export default function EditPdf() {
     if (!wrapRef.current) return
     const ro = new ResizeObserver((entries) => {
       const w = entries[0].contentRect.width
-      setDisplayW(Math.max(300, Math.min(880, Math.floor(w))))
+      setDisplayW(Math.max(1, Math.min(880, Math.floor(w))))
     })
     ro.observe(wrapRef.current)
     return () => ro.disconnect()
-  }, [file])
+  }, [pdfjsDoc])
 
   const pick = async (files) => {
     const f = files[0]
@@ -450,6 +451,12 @@ export default function EditPdf() {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
+  const goToPage = (index) => {
+    setPageIndex(index)
+    setSelectedId(null)
+    setEditingId(null)
+  }
+
   const pageAnnos = annos.filter((a) => a.page === pageIndex)
   const svgAnnos = pageAnnos.filter((a) => a.type === 'draw' || a.type === 'line')
   const boxAnnos = pageAnnos.filter((a) => a.type !== 'draw' && a.type !== 'line')
@@ -488,9 +495,9 @@ export default function EditPdf() {
       {loadJob.error && <Note type="error" title="Couldn’t open this PDF">{loadJob.error}</Note>}
 
       {file && pdfjsDoc && (
-        <>
+        <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-[7rem_minmax(0,1fr)]">
           {/* Toolbar */}
-          <div className="card flex flex-wrap items-center gap-2 p-2">
+          <div className="card col-span-full flex flex-wrap items-center gap-2 p-2">
             <div className="flex flex-wrap gap-1">
               {TOOLS.map((t) => (
                 <button
@@ -573,20 +580,22 @@ export default function EditPdf() {
           </div>
 
           {/* Page nav */}
-          <div className="flex items-center justify-center gap-4 text-sm">
-            <button type="button" className="btn-secondary px-3 py-1" disabled={pageIndex === 0} onClick={() => { setPageIndex((i) => Math.max(0, i - 1)); setSelectedId(null) }}>
+          <div className="col-span-full flex items-center justify-center gap-4 text-sm">
+            <button type="button" className="btn-secondary px-3 py-1" disabled={pageIndex === 0} onClick={() => goToPage(pageIndex - 1)}>
               <Icon name="arrowUp" className="h-4 w-4 -rotate-90" /> Prev
             </button>
             <span className="tabular-nums text-slate-500">Page {pageIndex + 1} / {numPages}</span>
-            <button type="button" className="btn-secondary px-3 py-1" disabled={pageIndex >= numPages - 1} onClick={() => { setPageIndex((i) => Math.min(numPages - 1, i + 1)); setSelectedId(null) }}>
+            <button type="button" className="btn-secondary px-3 py-1" disabled={pageIndex >= numPages - 1} onClick={() => goToPage(pageIndex + 1)}>
               Next <Icon name="arrowDown" className="h-4 w-4 -rotate-90" />
             </button>
           </div>
 
+          <PageThumbRail pdf={pdfjsDoc} pageIndex={pageIndex} onSelect={goToPage} />
+
           {/* Editor surface */}
-          <div ref={wrapRef} className="flex justify-center overflow-auto rounded-xl bg-slate-200/60 p-4 dark:bg-slate-800/40">
+          <div ref={wrapRef} className="flex min-w-0 justify-center overflow-auto rounded-xl bg-slate-200/60 p-4 dark:bg-slate-800/40">
             <div className="relative shadow-lg" style={{ width: displayW, height: dims ? dims.heightPt * scale : Math.round(displayW * 1.3) }}>
-              <canvas ref={canvasRef} className="absolute left-0 top-0 rounded-sm" />
+              <canvas key={pageIndex} ref={canvasRef} className="absolute left-0 top-0 rounded-sm" />
               <div
                 ref={overlayRef}
                 onPointerDown={onOverlayDown}
@@ -676,7 +685,7 @@ export default function EditPdf() {
 
           <input ref={imgInputRef} type="file" accept="image/*" className="sr-only" onChange={onPickImage} />
 
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="col-span-full flex flex-wrap items-center gap-3">
             <button type="button" className="btn-primary" onClick={doExport} disabled={exportJob.running}>
               <Icon name="download" className="h-4 w-4" /> Apply edits &amp; download
             </button>
@@ -685,12 +694,16 @@ export default function EditPdf() {
             </button>
           </div>
 
-          {exportJob.running && exportJob.progress && <Progress value={exportJob.progress.value} message={exportJob.progress.message} />}
-          {exportJob.error && <Note type="error" title="Export failed">{exportJob.error}</Note>}
+          {(exportJob.running || exportJob.error) && (
+            <div className="col-span-full">
+              {exportJob.running && exportJob.progress && <Progress value={exportJob.progress.value} message={exportJob.progress.message} />}
+              {exportJob.error && <Note type="error" title="Export failed">{exportJob.error}</Note>}
+            </div>
+          )}
 
           {/* File name step — only shown once the edited PDF has been prepared. */}
           {exportJob.result && !exportJob.running && (
-            <div className="card space-y-3 p-4">
+            <div className="card col-span-full space-y-3 p-4">
               <p className="text-sm font-medium text-brand-700 dark:text-brand-300">Your edited PDF is ready — name it and download.</p>
               <label className="block space-y-1">
                 <span className="field-label">File name</span>
@@ -702,8 +715,8 @@ export default function EditPdf() {
             </div>
           )}
 
-          <p className="text-xs text-slate-400">Tip: pick a tool, then click or drag on the page. Use Select to move, resize, or delete anything you’ve added.</p>
-        </>
+          <p className="col-span-full text-xs text-slate-400">Tip: pick a tool, then click or drag on the page. Use Select to move, resize, or delete anything you’ve added.</p>
+        </div>
       )}
 
       {goodToKnow}
