@@ -209,11 +209,11 @@ export default function EditPdf() {
     if (!wrapRef.current) return
     const ro = new ResizeObserver((entries) => {
       const w = entries[0].contentRect.width
-      setDisplayW(Math.max(300, Math.min(880, Math.floor(w))))
+      setDisplayW(Math.max(1, Math.min(880, Math.floor(w))))
     })
     ro.observe(wrapRef.current)
     return () => ro.disconnect()
-  }, [file])
+  }, [pdfjsDoc])
 
   const pick = async (files) => {
     const f = files[0]

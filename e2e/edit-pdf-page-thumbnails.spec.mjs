@@ -17,7 +17,6 @@ test('renders thumbnails on demand and navigates by click and keyboard', async (
   await page.goto('/edit-pdf?standalone=1')
   const filePicker = page.locator('input[type="file"][accept*="pdf"]')
   await expect(filePicker).toBeAttached()
-  // Load the route before going offline, as a user would with the installed app.
   await context.setOffline(true)
   await filePicker.setInputFiles({
     name: 'pages.pdf',
@@ -40,12 +39,26 @@ test('renders thumbnails on demand and navigates by click and keyboard', async (
   await expect(pageButton(2)).toHaveAttribute('aria-current', 'page')
   await pageButton(3).press('Enter')
   await expect(pageButton(3)).toHaveAttribute('aria-current', 'page')
-  await expect.poll(() => page.locator('canvas').evaluate((canvas) =>
-    Array.from(canvas.getContext('2d').getImageData(30, 30, 1, 1).data)
-  )).toEqual([0, 0, 255, 255])
+  await expect
+    .poll(() =>
+      page
+        .locator('canvas')
+        .evaluate((canvas) => Array.from(canvas.getContext('2d').getImageData(30, 30, 1, 1).data)),
+    )
+    .toEqual([0, 0, 255, 255])
+
+  for (let i = 0; i < 5; i++) {
+    await page.getByRole('button', { name: 'Next', exact: true }).click()
+  }
+  await expect(pageButton(8)).toBeInViewport({ ratio: 0.95 })
 
   await pageButton(16).scrollIntoViewIfNeeded()
   await expect(pageButton(16).locator('img')).toBeVisible()
   await pageButton(16).click()
   await expect(page.getByText('Page 16 / 16', { exact: true })).toBeVisible()
+
+  await page.setViewportSize({ width: 390, height: 800 })
+  await expect.poll(() => page.locator('canvas').evaluate((canvas) => canvas.clientWidth)).toBeLessThan(390)
+  await page.getByRole('button', { name: 'Prev', exact: true }).click()
+  await expect(pageButton(15)).toBeInViewport({ ratio: 0.95 })
 })
