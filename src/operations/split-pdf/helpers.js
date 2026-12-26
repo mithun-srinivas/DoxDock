@@ -52,7 +52,7 @@ export function groupPagesByText(pageTexts, phrase, { caseSensitive = false } = 
  * @returns {[{ x: number, y: number, width: number, height: number }, { x: number, y: number, width: number, height: number }]}
  */
 export function computeHalfCropBoxes(box, rotationAngle = 0) {
-  const angle = ((Math.round(rotationAngle / 90) * 90) % 360 + 360) % 360
+  const angle = (((Math.round(rotationAngle / 90) * 90) % 360) + 360) % 360
   if (angle === 90 || angle === 270) {
     const halfH = box.height / 2
     const low = { x: box.x, y: box.y, width: box.width, height: halfH }
@@ -139,7 +139,10 @@ function topLevelBookmarks(src) {
     if (pageIndex != null) {
       const title = item.get(PDFName.of('Title'))
       bookmarks.push({
-        title: title && typeof title.decodeText === 'function' ? title.decodeText() : `Bookmark ${bookmarks.length + 1}`,
+        title:
+          title && typeof title.decodeText === 'function'
+            ? title.decodeText()
+            : `Bookmark ${bookmarks.length + 1}`,
         pageIndex,
       })
     }
@@ -200,7 +203,9 @@ export async function splitPdf(file, opts, onProgress) {
       results.push({ filename: `${base}-sliced.pdf`, blob })
     } else {
       if (total < 2) {
-        throw new Error('This PDF has only 1 page and cannot be split into two files. Try slicing each page down the middle instead.')
+        throw new Error(
+          'This PDF has only 1 page and cannot be split into two files. Try slicing each page down the middle instead.',
+        )
       }
       const mid = Math.ceil(total / 2)
       const firstHalf = Array.from({ length: mid }, (_, k) => k)
@@ -208,7 +213,10 @@ export async function splitPdf(file, opts, onProgress) {
       onProgress?.(0.25, `Building first half (pages 1-${mid})…`)
       results.push({ filename: `${base}-part1-pages1-${mid}.pdf`, blob: await subsetPdf(src, firstHalf) })
       onProgress?.(0.75, `Building second half (pages ${mid + 1}-${total})…`)
-      results.push({ filename: `${base}-part2-pages${mid + 1}-${total}.pdf`, blob: await subsetPdf(src, secondHalf) })
+      results.push({
+        filename: `${base}-part2-pages${mid + 1}-${total}.pdf`,
+        blob: await subsetPdf(src, secondHalf),
+      })
     }
   } else if (mode === 'size') {
     const limitBytes = Math.max(0.05, Number(sizeMb) || 0) * 1024 * 1024
@@ -238,7 +246,8 @@ export async function splitPdf(file, opts, onProgress) {
     const n = Math.floor(Number(everyN))
     if (!Number.isFinite(n) || n < 1) throw new Error('Pages per file must be a whole number of 1 or more.')
     const groups = []
-    for (let i = 0; i < total; i += n) groups.push(Array.from({ length: Math.min(n, total - i) }, (_, k) => i + k))
+    for (let i = 0; i < total; i += n)
+      groups.push(Array.from({ length: Math.min(n, total - i) }, (_, k) => i + k))
     for (let g = 0; g < groups.length; g++) {
       onProgress?.(g / groups.length, `Building file ${g + 1} of ${groups.length}…`)
       const blob = await subsetPdf(src, groups[g])
@@ -255,13 +264,19 @@ export async function splitPdf(file, opts, onProgress) {
     }
   } else {
     // Each comma-separated group becomes its own output file.
-    const groups = ranges.split(',').map((s) => s.trim()).filter(Boolean)
+    const groups = ranges
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
     if (!groups.length) throw new Error('Enter one or more page ranges, e.g. "1-3, 4-6".')
     for (let g = 0; g < groups.length; g++) {
       onProgress?.(g / groups.length, `Building file ${g + 1} of ${groups.length}…`)
       const pages = parsePageRanges(groups[g], total)
       if (!pages.length) throw new Error(`Range "${groups[g]}" has no valid pages (document has ${total}).`)
-      const blob = await subsetPdf(src, pages.map((p) => p - 1))
+      const blob = await subsetPdf(
+        src,
+        pages.map((p) => p - 1),
+      )
       results.push({ filename: `${base}-${groups[g].replace(/[^0-9-]/g, '_')}.pdf`, blob })
     }
   }
