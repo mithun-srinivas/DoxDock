@@ -23,6 +23,7 @@
     "fflate": "^0.8.3",
     "jspdf": "^4.2.1",
     "jsqr": "^1.4.0",
+    "libheif-js": "^1.23.7",
     "mammoth": "^1.13.0",
     "modern-gif": "^2.1.0",
     "onnxruntime-web": "^1.30.0",
