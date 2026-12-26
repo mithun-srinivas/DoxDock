@@ -1,6 +1,7 @@
-// Parse an HTML string into the pdfLayout block model using the browser's own
-// DOMParser (no external library). Walks the DOM and maps common elements to
-// blocks/runs. Styling/CSS/tables/images are not reproduced — approximate layout.
+// Parse an HTML string into the pdfLayout block model using the browser's
+// native DOMParser (no external library). Maps common HTML elements to
+// blocks and inline runs, including locally embedded PNG/JPEG images.
+// CSS styling and precise browser layout are not reproduced.
 
 function inlineRuns(node, style = {}) {
   const runs = []
@@ -32,6 +33,99 @@ function inlineRuns(node, style = {}) {
   }
   walk(node, style)
   return runs.length ? runs : [{ text: '' }]
+}
+
+function pushRichContent(element, blocks, type, level) {
+  let runs = []
+
+  const flush = () => {
+    if (!runs.length) return
+
+    const block = {
+      type,
+      runs,
+    }
+
+    if (level) {
+      block.level = level
+    }
+
+    blocks.push(block)
+    runs = []
+  }
+
+  const walk = (node, style = {}) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const text = node.textContent.replace(/\s+/g, ' ')
+
+      if (text) {
+        runs.push({
+          text,
+          ...style,
+        })
+      }
+
+      return
+    }
+
+    if (node.nodeType !== Node.ELEMENT_NODE) {
+      return
+    }
+
+    const tag = node.tagName.toLowerCase()
+
+    if (tag === 'img') {
+      flush()
+
+      const src = node.getAttribute('src') || ''
+
+      if (
+        /^data:image\/(png|jpeg);base64,[a-z0-9+/]+=*$/i.test(src) &&
+        src.length <= 7_000_000
+      ) {
+        blocks.push({
+          type: 'image',
+          dataUrl: src,
+          alt: node.getAttribute('alt') || '',
+        })
+      }
+
+      return
+    }
+
+    const nextStyle = { ...style }
+
+    if (tag === 'strong' || tag === 'b') {
+      nextStyle.bold = true
+    }
+
+    if (tag === 'em' || tag === 'i') {
+      nextStyle.italic = true
+    }
+
+    if (tag === 'code') {
+      nextStyle.code = true
+    }
+
+    if (tag === 'br') {
+      runs.push({
+        text: '\n',
+        ...nextStyle,
+      })
+
+      return
+    }
+
+    for (const child of node.childNodes) {
+      walk(child, nextStyle)
+    }
+  }
+
+  for (const child of element.childNodes) {
+    walk(child)
+  }
+
+  flush()
 }
 
 export function htmlToBlocks(html) {
@@ -66,17 +160,43 @@ export function htmlToBlocks(html) {
     for (const el of node.children) {
       const tag = el.tagName.toLowerCase()
       if (/^h[1-6]$/.test(tag)) {
-        blocks.push({ type: 'heading', level: parseInt(tag[1], 10), runs: inlineRuns(el) })
+        pushRichContent(
+          el,
+          blocks,
+          'heading',
+          parseInt(tag[1], 10),
+        )
       } else if (tag === 'p') {
-        blocks.push({ type: 'paragraph', runs: inlineRuns(el) })
+        pushRichContent(
+          el,
+          blocks,
+          'paragraph',
+        )
       } else if (tag === 'ul' || tag === 'ol') {
         handleList(el, tag === 'ol', 0)
       } else if (tag === 'blockquote') {
-        blocks.push({ type: 'blockquote', runs: inlineRuns(el) })
+        pushRichContent(
+          el,
+          blocks,
+          'blockquote',
+        )
       } else if (tag === 'pre') {
         blocks.push({ type: 'code', text: el.textContent.replace(/\n$/, '') })
       } else if (tag === 'hr') {
         blocks.push({ type: 'hr' })
+      } else if (tag === 'img') {
+        const src = el.getAttribute('src') || ''
+
+        if (
+          /^data:image\/(png|jpeg);base64,[a-z0-9+/]+=*$/i.test(src) &&
+          src.length <= 7_000_000
+        ) {
+          blocks.push({
+            type: 'image',
+            dataUrl: src,
+            alt: el.getAttribute('alt') || '',
+          })
+        }
       } else if (['div', 'section', 'article', 'main', 'header', 'footer', 'body'].includes(tag)) {
         walk(el) // recurse into containers
       } else if (tag === 'table') {
