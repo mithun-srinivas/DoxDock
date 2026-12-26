@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
 import { downloadBlob } from '../../lib/download.js'
+import StrokeAnnotation from './StrokeAnnotation.jsx'
 import { openForRender, renderPage, prepareImage, exportEditedPdf, FONT_CSS } from './helpers.js'
 
 const FONT_OPTIONS = ['Helvetica', 'Times', 'Courier']
@@ -596,31 +597,19 @@ export default function EditPdf() {
                {dims && (<>
                 {/* draw + line + draft as SVG */}
                 <svg width={displayW} height={dims.heightPt * scale} className="pointer-events-none absolute inset-0">
-                  {svgAnnos.map((a) =>
-                    a.type === 'draw' ? (
-                      <polyline
-                        key={a.id}
-                        points={a.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')}
-                        fill="none"
-                        stroke={a.color}
-                        strokeWidth={a.width * scale}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
-                        onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
-                        opacity={selectedId === a.id ? 0.7 : 1}
-                      />
-                    ) : (
-                      <line
-                        key={a.id}
-                        x1={a.x1 * scale} y1={a.y1 * scale} x2={a.x2 * scale} y2={a.y2 * scale}
-                        stroke={a.color} strokeWidth={a.width * scale} strokeLinecap="round"
-                        style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
-                        onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
-                        opacity={selectedId === a.id ? 0.6 : 1}
-                      />
-                    ),
-                  )}
+                  {svgAnnos.map((a) => (
+                    <StrokeAnnotation
+                      key={a.id}
+                      annotation={a}
+                      dims={dims}
+                      selectTool={tool === 'select'}
+                      selected={selectedId === a.id}
+                      onSelect={setSelectedId}
+                      onCommit={(id, patch) =>
+                        commit((prev) => prev.map((item) => (item.id === id ? { ...item, ...patch } : item)))
+                      }
+                    />
+                  ))}
                   {draft && draft.type === 'draw' && (
                     <polyline points={draft.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} fill="none" stroke={draft.color} strokeWidth={draft.width * scale} strokeLinecap="round" strokeLinejoin="round" />
                   )}
