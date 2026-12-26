@@ -58,6 +58,8 @@ export default {
   'crop-pdf.description': 'हाशिए या पन्नों के चुने हुए हिस्से काटें।',
   'csv-to-pdf.name': 'CSV से PDF',
   'csv-to-pdf.description': 'CSV तालिका को PDF में बदलें।',
+  'text-to-pdf.name': 'टेक्स्ट से PDF',
+  'text-to-pdf.description': 'पेस्ट किए गए टेक्स्ट या .txt फ़ाइल से साफ़, कई पन्नों वाली PDF बनाएँ।',
   'ebook-to-pdf.name': 'ई-बुक से PDF',
   'ebook-to-pdf.description': 'EPUB, TXT या HTML से PDF बनाएँ।',
   'edit-pdf.name': 'PDF संपादित करें',
