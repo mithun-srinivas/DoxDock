@@ -6,13 +6,24 @@ import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
-import { renderThumbnails, buildFromOrder } from './helpers.js'
+import Thumbnail from './Thumbnail.jsx'
+import DetectionReview from './DetectionReview.jsx'
+import { renderThumbnails } from './render.js'
+import { buildFromOrder } from './helpers.js'
 
 export default function OrganizePdf() {
   const [file, setFile] = useState(null)
   const [thumbs, setThumbs] = useState([]) // full set, keyed by original index
   const [items, setItems] = useState([]) // arranged page instances, each referencing an original page
   const [dragIndex, setDragIndex] = useState(null)
+  const [revision, setRevision] = useState(0)
+  const upload = useRef(0)
+  useEffect(
+    () => () => {
+      upload.current++
+    },
+    [],
+  )
   const nextItemId = useRef(0)
   const thumbJob = useJob()
   const buildJob = useJob()
@@ -20,12 +31,18 @@ export default function OrganizePdf() {
   useEffect(() => () => thumbs.forEach((t) => URL.revokeObjectURL(t.url)), [thumbs])
 
   const pick = async (files) => {
+    const version = ++upload.current
+    setDragIndex(null)
     const f = files[0]
     setFile(f)
     setThumbs([])
     setItems([])
     buildJob.reset()
     const result = await thumbJob.run((p) => renderThumbnails(f, p))
+    if (version !== upload.current) {
+      result?.forEach((t) => URL.revokeObjectURL(t.url))
+      return
+    }
     if (result) {
       setThumbs(result)
       setItems(result.map((t) => ({ id: nextItemId.current++, pageIndex: t.index, rotation: 0 })))
@@ -35,6 +52,7 @@ export default function OrganizePdf() {
   const thumbFor = (idx) => thumbs.find((t) => t.index === idx)
   const updateItems = (update) => {
     buildJob.reset()
+    setRevision((v) => v + 1)
     setItems(update)
   }
   const move = (from, to) =>
@@ -110,13 +128,20 @@ export default function OrganizePdf() {
 
           {items.length > 0 && (
             <>
+              <DetectionReview
+                key={revision}
+                file={file}
+                items={items}
+                thumbs={thumbs}
+                onConfirm={updateItems}
+              />
               <ul
                 aria-label="Pages in output PDF"
                 className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5"
               >
                 {items.map((item, pos) => {
                   const t = thumbFor(item.pageIndex)
-                  const swapsDimensions = item.rotation % 180 !== 0
+
                   return (
                     <li
                       key={item.id}
@@ -130,30 +155,7 @@ export default function OrganizePdf() {
                       }}
                       className="group relative cursor-grab overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800"
                     >
-                      {t && (
-                        <div
-                          className="relative w-full overflow-hidden bg-white"
-                          style={{ aspectRatio: swapsDimensions ? `${t.h} / ${t.w}` : `${t.w} / ${t.h}` }}
-                        >
-                          <img
-                            src={t.url}
-                            alt={`Page ${pos + 1}, from original page ${item.pageIndex + 1}`}
-                            className={
-                              swapsDimensions ? 'absolute left-1/2 top-1/2 max-w-none' : 'block w-full'
-                            }
-                            style={
-                              swapsDimensions
-                                ? {
-                                    width: `${(t.w / t.h) * 100}%`,
-                                    transform: `translate(-50%, -50%) rotate(${item.rotation}deg)`,
-                                  }
-                                : item.rotation
-                                  ? { transform: `rotate(${item.rotation}deg)` }
-                                  : undefined
-                            }
-                          />
-                        </div>
-                      )}
+                      {t && <Thumbnail t={t} item={item} pos={pos} />}
                       <span
                         title={`Original page ${item.pageIndex + 1}`}
                         className="absolute left-1 top-1 rounded bg-slate-900/70 px-1.5 py-0.5 text-[10px] font-medium text-white"
