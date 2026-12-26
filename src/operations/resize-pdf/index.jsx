@@ -7,24 +7,38 @@ import Icon from "../../components/Icon.jsx"
 import { useJob } from "../../hooks/useJob.js"
 import { formatBytes } from "../../lib/format.js"
 import { resizePdf } from "./helpers.js"
+import { useRecentFiles } from "../../hooks/useRecentFiles.js"
 
 export default function ResizePdf() {
     const [file, setFile] = useState(null)
     const { running, progress, error, result, run, reset } = useJob()
-
+    const { trackFiles } = useRecentFiles()
     const [size, setSize] = useState("a4")
     const [customWidth, setCustomWidth] = useState("")
     const [customHeight, setCustomHeight] = useState("")
     const [mode, setMode] = useState("fit")
     const [orientation, setOrientation] = useState("portrait")
 
+
     const pick = (files) => {
         setFile(files[0])
         reset()
     }
-    const go = () =>
-        run((p) => resizePdf(file, { size, customWidth: Number(customWidth), customHeight: Number(customHeight), mode, orientation }, p))
+    const go = async () => {
+        const output = await run((p) =>
+            resizePdf(file, {
+                size,
+                customWidth: Number(customWidth),
+                customHeight: Number(customHeight),
+                mode,
+                orientation,
+            }, p)
+        )
 
+        if (output) {
+            await trackFiles([file], 'resize-pdf')
+        }
+    }
     return (
         <div className="space-y-6">
             <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" icon="file" />

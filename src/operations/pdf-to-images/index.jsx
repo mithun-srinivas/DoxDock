@@ -8,7 +8,7 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, parsePageRanges } from '../../lib/format.js'
 import { pdfToImages } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function PdfToImages() {
   const [file, setFile] = useState(null)
   const [format, setFormat] = useState('png')
@@ -16,6 +16,7 @@ export default function PdfToImages() {
   const [range, setRange] = useState('')
   const [transparent, setTransparent] = useState(false)
   const { running, progress, error, result, run, reset, slow, cancel } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
 
   // Range is optional here — empty means "all pages" and is valid. Only
@@ -39,9 +40,20 @@ export default function PdfToImages() {
     reset()
   }
 
-  const convert = () =>
-    run((onProgress) => pdfToImages(file, { format, scale: Number(scale), range, transparent }, onProgress))
+  const convert = async () => {
+    const output = await run((onProgress) =>
+      pdfToImages(file, {
+        format,
+        scale: Number(scale),
+        range,
+        transparent,
+      }, onProgress)
+    )
 
+    if (output && output.length > 0) {
+      await trackFiles([file], 'pdf-to-images')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" hint="One PDF at a time" icon="fileText" />

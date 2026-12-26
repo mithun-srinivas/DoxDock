@@ -5,11 +5,13 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
 import { textToPdf } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function TextToPdf() {
   const [text, setText] = useState('')
   const [name, setName] = useState('text')
   const [opts, setOpts] = useState({ size: 'a4', margin: 20, fontSize: 11, font: 'mono' })
+  const [sourceFile, setSourceFile] = useState(null)
+  const { trackFiles } = useRecentFiles()
   const { running, error, result, run, reset } = useJob()
 
   const set = (key) => (e) => {
@@ -19,12 +21,21 @@ export default function TextToPdf() {
 
   const pick = async (files) => {
     reset()
+    setSourceFile(files[0])
     setName(baseName(files[0].name))
     setText(await files[0].text())
   }
 
-  const go = () => run(async () => ({ blob: textToPdf(text, opts), filename: `${name}.pdf` }))
+  const go = async () => {
+    const output = await run(async () => ({
+      blob: textToPdf(text, opts),
+      filename: `${name}.pdf`,
+    }))
 
+    if (output && sourceFile) {
+      await trackFiles([sourceFile], 'text-to-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="text/plain,.txt" multiple={false} label="Drop a .txt file here or click to browse" />
@@ -34,7 +45,11 @@ export default function TextToPdf() {
         <textarea
           className="field-input min-h-48 font-mono"
           value={text}
-          onChange={(e) => { setText(e.target.value); reset() }}
+          onChange={(e) => {
+            setText(e.target.value)
+            setSourceFile(null)
+            reset()
+          }}
         />
       </label>
 

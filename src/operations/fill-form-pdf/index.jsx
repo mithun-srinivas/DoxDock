@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { baseName, formatBytes } from '../../lib/format.js'
 import { readFields, fillForm } from './helpers.js'
 
@@ -14,6 +15,7 @@ export default function FillFormPdf() {
   const [flatten, setFlatten] = useState(true)
   const readJob = useJob()
   const fillJob = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = async (files) => {
     const f = files[0]
@@ -29,8 +31,18 @@ export default function FillFormPdf() {
   }
 
   const update = (name, value) => setFields((prev) => ({ ...prev, [name]: { ...prev[name], value } }))
-  const apply = () =>
-    fillJob.run((p) => fillForm(file, fields, flatten, p).then((blob) => ({ blob, filename: `${baseName(file.name)}-filled.pdf` })))
+  const apply = async () => {
+    const output = await fillJob.run((p) =>
+      fillForm(file, fields, flatten, p).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}-filled.pdf`,
+      }))
+    )
+
+    if (output) {
+      await trackFiles([file], 'fill-form-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

@@ -7,11 +7,12 @@ import { useJob } from '../../hooks/useJob.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
 import { baseName } from '../../lib/format.js'
 import { insertBlankPages } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function InsertBlankPages() {
   const [file, setFile] = useState(null)
   const [opts, setOpts] = useState({ position: 'end', pages: '', every: 1, size: 'match' })
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
 
   const set = (key) => (e) => {
@@ -19,14 +20,18 @@ export default function InsertBlankPages() {
     reset()
   }
 
-  const go = () =>
-    run((onProgress) =>
+  const go = async () => {
+    const output = await run((onProgress) =>
       insertBlankPages(file, opts, onProgress).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-with-blanks.pdf`,
       })),
     )
 
+    if (output) {
+      await trackFiles([file], 'insert-blank-pages')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone

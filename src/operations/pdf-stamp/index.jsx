@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { stampPdf } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
@@ -20,20 +21,38 @@ export default function PdfStamp() {
   const [footerPosition, setFooterPosition] = useState('bottom-center')
   const [fontSize, setFontSize] = useState(10)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       stampPdf(
         file,
-        { header, footer, batesPrefix, batesStart: Number(batesStart), batesPadding: Number(batesPadding), headerPosition, footerPosition, fontSize: Number(fontSize) },
+        {
+          header,
+          footer,
+          batesPrefix,
+          batesStart: Number(batesStart),
+          batesPadding: Number(batesPadding),
+          headerPosition,
+          footerPosition,
+          fontSize: Number(fontSize),
+        },
         p,
-      ).then((blob) => ({ blob, filename: `${baseName(file.name)}-stamped.pdf` })),
+      ).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}-stamped.pdf`,
+      })),
     )
+
+    if (output) {
+      await trackFiles([file], 'pdf-stamp')
+    }
+  }
 
   return (
     <div className="space-y-6">

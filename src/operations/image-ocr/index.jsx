@@ -4,6 +4,7 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { downloadText } from '../../lib/download.js'
 import { recognizeImages } from './helpers.js'
@@ -12,6 +13,7 @@ export default function ImageOcr() {
   const [files, setFiles] = useState([])
   const [copied, setCopied] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (chosen) => {
     setFiles((current) => {
@@ -35,9 +37,16 @@ export default function ImageOcr() {
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (!files.length) return
-    run((onProgress) => recognizeImages(files, onProgress))
+
+    const output = await run((onProgress) =>
+      recognizeImages(files, onProgress),
+    )
+
+    if (output) {
+      await trackFiles(files, 'image-ocr')
+    }
   }
 
   const copy = async (index, text) => {

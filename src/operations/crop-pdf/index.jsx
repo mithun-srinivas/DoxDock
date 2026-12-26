@@ -7,7 +7,7 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { openForCrop, renderPage, cropPdf } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function CropPdf() {
   const [file, setFile] = useState(null)
   const [pdfDoc, setPdfDoc] = useState(null)
@@ -21,7 +21,7 @@ export default function CropPdf() {
   const canvasRef = useRef(null)
   const overlayRef = useRef(null)
   const { running, progress, error, result, run, reset } = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const pick = useCallback(async (files) => {
     const f = files[0]
     setFile(f)
@@ -76,10 +76,12 @@ export default function CropPdf() {
     setDrawStart(null)
   }
 
-  const go = () => {
+  const go = async () => {
     if (!cropRect || !pageDims || !file) return
+
     const overlayRect = overlayRef.current?.getBoundingClientRect()
-    run((p) =>
+
+    const output = await run((p) =>
       cropPdf(file, {
         x: cropRect.x,
         y: cropRect.y,
@@ -91,10 +93,16 @@ export default function CropPdf() {
         canvasHeight: overlayRect?.height || canvasRef.current?.getBoundingClientRect().height || 1,
         pageIndex,
         applyAll,
-      }, p).then((blob) => ({ blob, filename: `${baseName(file.name)}-cropped.pdf` })),
+      }, p).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}-cropped.pdf`,
+      })),
     )
-  }
 
+    if (output) {
+      await trackFiles([file], 'crop-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" icon="scissors" />

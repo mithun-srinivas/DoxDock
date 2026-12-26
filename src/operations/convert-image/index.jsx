@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { canEncode, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { convertImage } from './helpers.js'
@@ -14,13 +15,25 @@ export default function ConvertImage() {
   const [format, setFormat] = useState('png')
   const [quality, setQuality] = useState(0.9)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const [avifSupported] = useState(() => canEncode('image/avif'))
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => convertImage(file, { format, quality: Number(quality) }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      convertImage(file, {
+        format,
+        quality: Number(quality),
+      }, p)
+    )
+
+    if (output) {
+      await trackFiles([file], 'convert-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

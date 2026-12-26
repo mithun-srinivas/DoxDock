@@ -6,6 +6,7 @@ import Note from '../../components/Note.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { convertImagetoGreyscale } from './helper.js'
 
@@ -13,12 +14,19 @@ export default function ConvertImagetoGreyscale() {
   const { t } = useLanguage()
   const [file, setFile] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => convertImagetoGreyscale(file, p))
+  const go = async () => {
+    const output = await run((p) => convertImagetoGreyscale(file, p))
+
+    if (output) {
+      await trackFiles([file], 'greyscale-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { ebookToPdf } from './helpers.js'
 
@@ -13,14 +14,15 @@ export default function EbookToPdf() {
   const [pageSize, setPageSize] = useState('A4')
   const [fontSize, setFontSize] = useState(11)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0] || null)
     reset()
   }
 
-  const go = () =>
-    run((onProgress) =>
+  const go = async () => {
+    const output = await run((onProgress) =>
       ebookToPdf(
         file,
         {
@@ -33,6 +35,11 @@ export default function EbookToPdf() {
         filename: `${baseName(file.name)}.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'ebook-to-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

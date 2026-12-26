@@ -117,6 +117,7 @@ export default {
   'pdf-to-markdown.notes': 'फ़ॉन्ट और दूरी से संरचना का अनुमान लगाया जाता है। जटिल लेआउट के लिए सादा टेक्स्ट चुनें।',
   'pdf-to-word.name': 'PDF से Word',
   'pdf-to-word.description': 'PDF को Word दस्तावेज़ में बदलें।',
+
   'powerpoint-to-pdf.name': 'PowerPoint से PDF',
   'powerpoint-to-pdf.description': 'स्लाइडों को PDF में बदलें।',
   'protect-pdf.name': 'PDF सुरक्षित करें',
@@ -171,6 +172,9 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'pdf-margins.name': 'PDF में मार्जिन जोड़ें',
+  'pdf-margins.description':
+    'PDF के पन्नों में ऊपर, नीचे, दाएँ और बाएँ मार्जिन जोड़ें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }

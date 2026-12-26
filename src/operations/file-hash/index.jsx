@@ -4,6 +4,7 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { hashFile, isValidExpectedHash, normalizeExpectedHash } from './helpers.js'
 
@@ -12,6 +13,7 @@ export default function FileHash() {
   const [expected, setExpected] = useState('')
   const [copied, setCopied] = useState(false)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
@@ -19,7 +21,13 @@ export default function FileHash() {
     reset()
   }
 
-  const go = () => run((p) => hashFile(file, p))
+  const go = async () => {
+    const output = await run((p) => hashFile(file, p))
+
+    if (output) {
+      await trackFiles([file], 'file-hash')
+    }
+  }
 
   const copy = async () => {
     if (!result) return

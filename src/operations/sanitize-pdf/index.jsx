@@ -7,7 +7,7 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes } from '../../lib/format.js'
 import { sanitizePdf } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 const OPTIONS = [
   {
     key: 'javascript',
@@ -41,7 +41,7 @@ export default function SanitizePdf() {
     annotations: false,
   })
   const { running, progress, error, result, run, reset } = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const pick = (files) => {
     setFile(files[0])
     reset()
@@ -51,8 +51,13 @@ export default function SanitizePdf() {
     reset()
   }
   const nothingSelected = !Object.values(opts).some(Boolean)
-  const go = () => run((p) => sanitizePdf(file, opts, p))
+  const go = async () => {
+    const output = await run((p) => sanitizePdf(file, opts, p))
 
+    if (output) {
+      await trackFiles([file], 'sanitize-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone

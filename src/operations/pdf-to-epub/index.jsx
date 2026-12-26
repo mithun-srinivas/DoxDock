@@ -7,23 +7,30 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { pdfToEpub } from './helpers.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 export default function PdfToEpub() {
   const [file, setFile] = useState(null)
   const { running, progress, error, result, run, reset, slow, cancel } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
 
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       pdfToEpub(file, p).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}.epub`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'pdf-to-epub')
+    }
+  }
 
   return (
     <div className="space-y-6">
