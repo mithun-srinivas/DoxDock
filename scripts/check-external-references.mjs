@@ -33,6 +33,7 @@ const ALLOWED_HOSTS = [
 // XML namespace identifiers required by EPUB 3; these are not network requests.
 const ALLOWED_NAMESPACE_URLS = [
   'http://www.w3.org/1999/xhtml',
+  'http://www.w3.org/2000/svg',
   'http://www.idpf.org/2007/ops',
   'http://www.idpf.org/2007/opf',
   'http://purl.org/dc/elements/1.1/',
