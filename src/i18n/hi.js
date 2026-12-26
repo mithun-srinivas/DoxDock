@@ -160,4 +160,6 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'social-resizer.name': 'सोशल मीडिया इमेज रिसाइज़र',
+  'social-resizer.description': 'लोकप्रिय सोशल मीडिया आकारों में इमेज का आकार बदलें।',
 }
