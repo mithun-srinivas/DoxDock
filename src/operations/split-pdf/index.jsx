@@ -15,6 +15,9 @@ export default function SplitPdf() {
   const [ranges, setRanges] = useState('')
   const [sizeMb, setSizeMb] = useState(5)
   const [everyN, setEveryN] = useState(2)
+  const [phrase, setPhrase] = useState('')
+  const [caseSensitive, setCaseSensitive] = useState(false)
+  const [halfKind, setHalfKind] = useState('pages')
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
 
@@ -39,7 +42,8 @@ export default function SplitPdf() {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => splitPdf(file, { mode, ranges, sizeMb, everyN }, p))
+  const go = () =>
+    run((p) => splitPdf(file, { mode, ranges, sizeMb, everyN, phrase, caseSensitive, halfKind }, p))
 
   return (
     <div className="space-y-6">
@@ -75,6 +79,14 @@ export default function SplitPdf() {
               <label className="flex items-center gap-2 text-sm">
                 <input type="radio" name="mode" checked={mode === 'bookmarks'} onChange={() => setMode('bookmarks')} />
                 By bookmarks — one PDF per top-level bookmark (chapter)
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="mode" checked={mode === 'text'} onChange={() => setMode('text')} />
+                By text — start a new PDF at every page containing a phrase
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="radio" name="mode" checked={mode === 'half'} onChange={() => setMode('half')} />
+                Split in half — two files or slice every page down the middle
               </label>
             </fieldset>
             {mode === 'everyN' && (
@@ -112,6 +124,63 @@ export default function SplitPdf() {
             {mode === 'bookmarks' && (
               <p className="text-xs text-slate-500">Splits at each top-level bookmark. A PDF with no bookmarks reports a clear message.</p>
             )}
+            {mode === 'text' && (
+              <div className="space-y-2">
+                <label className="block space-y-1">
+                  <span className="field-label">Split phrase</span>
+                  <input
+                    className="field-input"
+                    placeholder="e.g. Chapter, Invoice #, Section"
+                    value={phrase}
+                    onChange={(e) => setPhrase(e.target.value)}
+                  />
+                  <span className="text-xs text-slate-500">
+                    Starts a new PDF at every page containing this phrase. Pages before the first match are kept in the first file.
+                  </span>
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={caseSensitive}
+                    onChange={(e) => setCaseSensitive(e.target.checked)}
+                  />
+                  Case sensitive
+                </label>
+              </div>
+            )}
+            {mode === 'half' && (
+              <fieldset className="space-y-2">
+                <legend className="field-label mb-1">How to split in half</legend>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="halfKind"
+                    checked={halfKind === 'pages'}
+                    onChange={() => setHalfKind('pages')}
+                  />
+                  Split page count into two files
+                </label>
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    name="halfKind"
+                    checked={halfKind === 'slice'}
+                    onChange={() => setHalfKind('slice')}
+                  />
+                  Slice every page down the middle (for 2-up book scans)
+                </label>
+                {halfKind === 'pages' && pageCount != null && pageCount >= 2 && (
+                  <span className="block text-xs text-slate-500">
+                    {pageCount} pages → pages 1–{Math.ceil(pageCount / 2)} and pages {Math.ceil(pageCount / 2) + 1}–{pageCount}.
+                  </span>
+                )}
+                {halfKind === 'slice' && pageCount != null && (
+                  <span className="block text-xs text-slate-500">
+                    Outputs a single PDF with {pageCount * 2} cropped pages (left half, then right half for each page).
+                  </span>
+                )}
+              </fieldset>
+            )}
             {mode === 'ranges' && (
               <label className="block space-y-1">
                 <span className="field-label">Ranges (comma-separated groups)</span>
@@ -132,7 +201,12 @@ export default function SplitPdf() {
             type="button"
             className="btn-primary"
             onClick={go}
-            disabled={running || (mode === 'ranges' && (!ranges.trim() || !!rangeError)) || (mode === 'size' && !(Number(sizeMb) > 0))}
+            disabled={
+              running ||
+              (mode === 'ranges' && (!ranges.trim() || !!rangeError)) ||
+              (mode === 'size' && !(Number(sizeMb) > 0)) ||
+              (mode === 'text' && !phrase.trim())
+            }
           >
             <Icon name="scissors" className="h-4 w-4" />
             Split PDF
