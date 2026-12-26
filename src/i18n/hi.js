@@ -177,9 +177,14 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+<<<<<<< HEAD
   'pdf-margins.name': 'PDF में मार्जिन जोड़ें',
   'pdf-margins.description':
     'PDF के पन्नों में ऊपर, नीचे, दाएँ और बाएँ मार्जिन जोड़ें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
+=======
+  'social-resizer.name': 'सोशल मीडिया इमेज रिसाइज़र',
+  'social-resizer.description': 'लोकप्रिय सोशल मीडिया आकारों में इमेज का आकार बदलें।',
+>>>>>>> eed531b (Add social media image resizer)
 }
