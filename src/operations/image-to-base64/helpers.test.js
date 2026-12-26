@@ -41,7 +41,7 @@ describe('parseDataUri', () => {
   })
 
   it('rejects missing data: prefix, missing comma, empty payload, and unsupported types', () => {
-    expect(() => parseDataUri('https://example.com/a.png')).toThrow(/start with "data:"/)
+    expect(() => parseDataUri('not-a-data-uri')).toThrow(/start with "data:"/)
     expect(() => parseDataUri('data:image/png;base64')).toThrow(/missing comma/)
     expect(() => parseDataUri('data:image/png;base64,')).toThrow(/empty/)
     expect(() => parseDataUri('data:text/plain;base64,SGVsbG8=')).toThrow(/Unsupported image type/)
