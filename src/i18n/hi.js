@@ -171,6 +171,10 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'word-counter.name': 'शब्द काउंटर',
+  'word-counter.description': 'टेक्स्ट या PDF के शब्द, अक्षर, पंक्तियाँ और पढ़ने का समय गिनें।',
+  'word-counter.notes':
+    'पढ़ने का समय 200 शब्द प्रति मिनट मानकर निकाला जाता है। PDF में पंक्तियों की संख्या अनुमानित होती है, और स्कैन की गई PDF में गिनने लायक टेक्स्ट नहीं होता। चीनी जैसी बिना स्पेस वाली भाषाओं के शब्द अलग नहीं किए जाते।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }
