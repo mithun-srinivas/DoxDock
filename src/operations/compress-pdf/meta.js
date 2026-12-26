@@ -6,5 +6,5 @@ export default {
   icon: 'compress',
   order: 7,
   notes:
-    'Results vary a lot by document. The "re-encode pages" mode rasterizes each page to a compressed image — great for scans and image-heavy PDFs, but the text becomes non-selectable. Text-only PDFs are already small and barely compress; use "strip metadata" (lossless) for those.',
+    'Results vary by document. Re-encoding pages rasterizes them, so text becomes non-selectable. Target-size mode tries several image quality and resolution settings entirely on your device and reports when the requested size cannot be reached.',
 }
