@@ -35,10 +35,14 @@ export default function RedactPdf() {
   // Array of { url: string, ptWidth: number, ptHeight: number } — one per page.
   const [pages, setPages] = useState([])
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
   // Map<pageNumber(1-indexed), Array<box>> — only pages with at least one box.
   const [boxesByPage, setBoxesByPage] = useState(new Map())
   const [currentPage, setCurrentPage] = useState(1)
   const urlsRef = useRef([])
+  // Monotonically increasing load counter; lets us discard results from a
+  // superseded load when the user drops a second file before the first finishes.
+  const loadId = useRef(0)
   const { running, progress, error, result, run, reset } = useJob()
 
   // Revoke preview URLs when the component unmounts or a new file is loaded.
@@ -50,10 +54,13 @@ export default function RedactPdf() {
   useEffect(() => () => revokeAll(), [])
 
   const pick = async (files) => {
+    // Stamp this load so stale results from a previous in-flight load are ignored.
+    const id = ++loadId.current
     revokeAll()
     setPages([])
     setBoxesByPage(new Map())
     setCurrentPage(1)
+    setLoadError('')
     reset()
     const f = files[0]
     setFile(f)
@@ -65,6 +72,11 @@ export default function RedactPdf() {
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i)
         const url = await renderPageUrl(page)
+        // A newer file was dropped while this one was still rendering — discard.
+        if (id !== loadId.current) {
+          URL.revokeObjectURL(url)
+          return
+        }
         const pt = page.getViewport({ scale: 1 })
         rendered.push({ url, ptWidth: pt.width, ptHeight: pt.height })
         urlsRef.current.push(url)
@@ -72,13 +84,19 @@ export default function RedactPdf() {
       }
       setPages(rendered)
     } catch (err) {
-      console.error(err)
+      if (id === loadId.current) {
+        setLoadError('Could not open this PDF. It may be damaged or password-protected.')
+        console.error(err)
+      }
     } finally {
-      setLoading(false)
+      if (id === loadId.current) setLoading(false)
     }
   }
 
   const setPageBoxes = (pageNum, boxes) => {
+    // Ignore box edits while an export is running — mid-export changes would
+    // not be included in the in-progress render anyway.
+    if (running) return
     setBoxesByPage((prev) => {
       const next = new Map(prev)
       if (boxes.length === 0) {
@@ -102,12 +120,17 @@ export default function RedactPdf() {
   return (
     <div className="space-y-6">
       <Dropzone
-        onFiles={pick}
+        onFiles={running ? undefined : pick}
         accept="application/pdf,.pdf"
         multiple={false}
         label="Drop a PDF here or click to browse"
         icon="fileText"
+        disabled={running}
       />
+
+      {loadError && (
+        <Note type="error">{loadError}</Note>
+      )}
 
       {loading && (
         <div className="flex items-center gap-2 text-sm text-slate-500">
@@ -228,7 +251,7 @@ export default function RedactPdf() {
       )}
 
       {result && !running && (
-        <Note type="info" title="Done — content permanently removed">
+        <Note type="info" title="Done — please check the file before sharing">
           {result.redactedPages} page{result.redactedPages === 1 ? '' : 's'} redacted
           across {result.pageCount} total. The covered content is gone from the file —
           not an overlay. Verify with copy-paste or Extract Text before sharing.
