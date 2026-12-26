@@ -124,8 +124,10 @@ export default {
   'qr-code.name': 'QR कोड बनाएँ',
   'qr-code.description': 'टेक्स्ट या लिंक से QR कोड बनाएँ।',
   'passport-photo.name': 'पासपोर्ट और पहचान पत्र की फ़ोटो बनाएँ',
-  'passport-photo.description': 'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
-  'passport-photo.notes': 'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
+  'passport-photo.description':
+    'भारत, अमेरिका या शेंगेन के लिए फ़ोटो तैयार करें और एक फ़ोटो या 4 × 6 इंच की प्रिंट शीट डाउनलोड करें।',
+  'passport-photo.notes':
+    'चेहरे की रूपरेखा अनुमानित है। जमा करने से पहले कटाव, किनारों और संबंधित प्राधिकरण के नियमों की जाँच करें।',
   'qr-reader.name': 'QR कोड पढ़ें',
   'qr-reader.description': 'तस्वीर से QR कोड पढ़ें।',
   'redact-image.name': 'तस्वीर में जानकारी छिपाएँ',
@@ -169,4 +171,6 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'barcode-generator.name': '1D बारकोड जनरेटर',
+  'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }
