@@ -9,12 +9,24 @@ import { formatBytes, parsePageRanges } from '../../lib/format.js'
 import { pdfToImages } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { format: 'png', scale: 2, range: '', transparent: false }
+const SETTING_VALIDATORS = {
+  format: (value) => ['png', 'jpeg'].includes(value),
+  scale: (value) => [1, 2, 3, 4].includes(Number(value)),
+  range: (value) => typeof value === 'string' && value.length <= 200,
+  transparent: (value) => typeof value === 'boolean',
+}
 export default function PdfToImages() {
   const [file, setFile] = useState(null)
-  const [format, setFormat] = useState('png')
-  const [scale, setScale] = useState(2)
-  const [range, setRange] = useState('')
-  const [transparent, setTransparent] = useState(false)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('pdf-to-images', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { format, scale, range, transparent } = settings
+  const setFormat = (format) => updateSettings({ format })
+  const setScale = (scale) => updateSettings({ scale })
+  const setRange = (range) => updateSettings({ range })
+  const setTransparent = (transparent) => updateSettings({ transparent })
   const { running, progress, error, result, run, reset, slow, cancel } = useJob()
   const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
@@ -104,6 +116,7 @@ export default function PdfToImages() {
                 Transparent background (keep unpainted areas see-through)
               </label>
             )}
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <div className="flex items-center gap-3">
