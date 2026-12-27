@@ -7,13 +7,25 @@ import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { quality: 0.7, maxDimension: 0, format: 'keep' }
+const SETTING_VALIDATORS = {
+  quality: (value) => Number.isFinite(Number(value)) && Number(value) >= 0.1 && Number(value) <= 1,
+  maxDimension: (value) => [0, 800, 1280, 1920, 3840].includes(Number(value)),
+  format: (value) => ['keep', 'jpeg', 'webp', 'png'].includes(value),
+}
+
 import { compressImage } from './helpers.js'
 
 export default function CompressImage() {
   const [file, setFile] = useState(null)
-  const [quality, setQuality] = useState(0.7)
-  const [maxDimension, setMaxDimension] = useState(0)
-  const [format, setFormat] = useState('keep')
+  const [settings, updateSettings, resetSettings] = useOperationSettings('compress-image', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { quality, maxDimension, format } = settings
+  const setQuality = (quality) => updateSettings({ quality })
+  const setMaxDimension = (maxDimension) => updateSettings({ maxDimension })
+  const setFormat = (format) => updateSettings({ format })
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
 
@@ -76,6 +88,7 @@ export default function CompressImage() {
             <Note type="info" className="mt-4">
               PNG is lossless, so the quality slider won’t shrink it — convert to JPEG or WebP for big savings on photos.
             </Note>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <button type="button" className="btn-primary" onClick={go} disabled={running}>
