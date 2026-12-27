@@ -274,8 +274,7 @@ describe('exif-viewer parser', () => {
     expect(neRes.gps.latitude).toBeCloseTo(28.6139, 4)
     expect(neRes.gps.longitude).toBeCloseTo(77.209, 4)
     expect(neRes.gps.altitude).toBe(216.5)
-    expect(neRes.gps.mapUrl).toContain('mlat=28.6139')
-    expect(neRes.gps.mapUrl).toContain('mlon=77.209')
+    expect(neRes.gps).not.toHaveProperty('mapUrl')
 
     // South/West: 33° 51' 54" S, 151° 12' 36" W, 12m below sea level
     const swTiff = buildTiffPayload({

@@ -374,7 +374,6 @@ function buildGpsSummary(gpsEntries) {
     longitudeRef: byName.get('GPSLongitudeRef') || (lon >= 0 ? 'E' : 'W'),
     altitude,
     altitudeRef: altRef ?? null,
-    mapUrl: `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lon}#map=15/${lat}/${lon}`,
   }
 }
 

@@ -63,13 +63,31 @@ function MetadataSection({ title, entries, tagHeader, valueHeader, idHeader }) {
 export default function ExifViewer() {
   const { t } = useLanguage()
   const [file, setFile] = useState(null)
+  const [copied, setCopied] = useState(false)
+  const [copyError, setCopyError] = useState(null)
   const { running, progress, error, result, run } = useJob()
 
   const pick = (files) => {
     const chosen = files[0] || null
     setFile(chosen)
+    setCopied(false)
+    setCopyError(null)
     if (chosen) {
       run((p) => readExifFromFile(chosen, p))
+    }
+  }
+
+  const copyCoordinates = async () => {
+    if (!result?.gps) return
+    const text = `${result.gps.latitude}, ${result.gps.longitude}`
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setCopyError(null)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setCopied(false)
+      setCopyError(t('exif-viewer.copyFailed'))
     }
   }
 
@@ -130,14 +148,25 @@ export default function ExifViewer() {
                   </p>
                 </div>
 
-                <a
-                  href={result.gps.mapUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn-secondary shrink-0 text-xs"
-                >
-                  {t('exif-viewer.openMap')}
-                </a>
+                <div className="flex shrink-0 flex-col items-end gap-1">
+                  <button
+                    type="button"
+                    className="btn-secondary shrink-0 text-xs"
+                    onClick={copyCoordinates}
+                  >
+                    <Icon name={copied ? 'check' : 'copy'} className="h-4 w-4" />
+                    {copied ? t('exif-viewer.copied') : t('exif-viewer.copyCoordinates')}
+                  </button>
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className={`text-xs ${
+                      copyError ? 'text-red-600 dark:text-red-400' : 'text-slate-500 dark:text-slate-400'
+                    }`}
+                  >
+                    {copyError ?? (copied ? t('exif-viewer.copied') : '')}
+                  </span>
+                </div>
               </div>
             </section>
           )}

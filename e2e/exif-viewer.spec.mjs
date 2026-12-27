@@ -92,6 +92,11 @@ test.describe('EXIF & GPS Viewer', () => {
     await page.goto('/#/exif-viewer')
     await page.waitForSelector('text=Drop a JPEG photo here or click to browse', { timeout: 10000 })
 
+    // Grant clipboard access so the "Copy coordinates" button can be exercised.
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], {
+      origin: new URL(page.url()).origin,
+    })
+
     await page.setInputFiles('input[type="file"]', {
       name: 'vacation.jpg',
       mimeType: 'image/jpeg',
@@ -102,11 +107,14 @@ test.describe('EXIF & GPS Viewer', () => {
     await expect(page.getByText('GPS Location Embedded')).toBeVisible()
     await expect(page.getByText(/28\.6139,\s*77\.209/)).toBeVisible()
 
-    const mapLink = page.getByRole('link', { name: 'View on OpenStreetMap' })
-    await expect(mapLink).toHaveAttribute(
-      'href',
-      'https://www.openstreetmap.org/?mlat=28.6139&mlon=77.209#map=15/28.6139/77.209',
-    )
+    // No external map anchor or link remains; the coordinates are copied locally.
+    await expect(page.getByRole('button', { name: 'Copy coordinates' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'View on OpenStreetMap' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Copy coordinates' }).click()
+    await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible()
+    const clipboardText = await page.evaluate(() => navigator.clipboard.readText())
+    expect(clipboardText).toBe('28.6139, 77.209')
 
     await expect(page.getByRole('cell', { name: 'Fujifilm' })).toBeVisible()
     await expect(page.getByRole('cell', { name: 'X-T5' })).toBeVisible()
