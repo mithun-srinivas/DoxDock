@@ -170,9 +170,14 @@ export default function CreatePdf() {
     )
   }
 
+  const editorDocument = new DOMParser().parseFromString(
+    html,
+    'text/html',
+  )
+
   const hasContent =
-    html.replace(/<[^>]*>/g, '').trim().length > 0 ||
-    /<img\b/i.test(html)
+    editorDocument.body.textContent.trim().length > 0 ||
+    editorDocument.body.querySelector('img') !== null
 
   return (
     <div className="space-y-6">

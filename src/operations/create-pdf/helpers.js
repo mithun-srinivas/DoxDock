@@ -130,8 +130,13 @@ export async function createPdf(html, options = {}, onProgress) {
 
   const safeHtml = sanitizeEditorHtml(source)
 
-  const hasText = safeHtml.replace(/<[^>]*>/g, '').trim()
-  const hasImage = /<img\b/i.test(safeHtml)
+  const safeDocument = new DOMParser().parseFromString(
+    safeHtml,
+    'text/html',
+  )
+
+  const hasText = safeDocument.body.textContent.trim()
+  const hasImage = safeDocument.body.querySelector('img') !== null
 
   if (!hasText && !hasImage) {
     throw new Error('The document does not contain any readable content.')
