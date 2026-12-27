@@ -123,8 +123,6 @@ export default {
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-inspector.name': 'PDF निरीक्षक',
   'pdf-inspector.description': 'PDF का मेटाडेटा, पृष्ठों का आकार, फ़ॉन्ट और सुरक्षा जानकारी देखें।',
-  'pdf-margins.name': 'PDF के हाशिए बदलें',
-  'pdf-margins.description': 'PDF के पृष्ठों के हाशिए समायोजित करें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
   'pdf-to-epub.name': 'PDF से EPUB',
@@ -194,9 +192,6 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
-  'pdf-margins.name': 'PDF में मार्जिन जोड़ें',
-  'pdf-margins.description':
-    'PDF के पन्नों में ऊपर, नीचे, दाएँ और बाएँ मार्जिन जोड़ें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
 }

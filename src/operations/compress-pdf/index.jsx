@@ -10,6 +10,16 @@ import { useJob } from '../../hooks/useJob.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { compressPdf } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { mode: 'rasterize', dpi: 120, quality: 0.7, targetSizeMb: '5' }
+const SETTING_VALIDATORS = {
+  mode: (value) => ['rasterize', 'target', 'metadata'].includes(value),
+  dpi: (value) => [72, 96, 120, 150, 200].includes(Number(value)),
+  quality: (value) => Number.isFinite(Number(value)) && Number(value) >= 0.3 && Number(value) <= 0.95,
+  targetSizeMb: (value) => typeof value === 'string' && Number.isFinite(Number(value)) && Number(value) >= 0.1 && value.length <= 12,
+}
 
 // One click for the common cases. Every dpi here is an option the Resolution select already
 // offers and every quality sits inside the slider's 0.3-0.95 range, so a preset can never
@@ -22,10 +32,12 @@ const COMPRESSION_PRESETS = [
 
 export default function CompressPdf() {
   const [file, setFile] = useState(null)
-  const [mode, setMode] = useState('rasterize')
-  const [dpi, setDpi] = useState(120)
-  const [quality, setQuality] = useState(0.7)
-  const [targetSizeMb, setTargetSizeMb] = useState('5')
+  const [settings, updateSettings, resetSettings] = useOperationSettings('compress-pdf', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { mode, dpi, quality, targetSizeMb } = settings
+  const setMode = (mode) => updateSettings({ mode })
+  const setDpi = (dpi) => updateSettings({ dpi })
+  const setQuality = (quality) => updateSettings({ quality })
+  const setTargetSizeMb = (targetSizeMb) => updateSettings({ targetSizeMb })
 
   const { running, progress, error, result, run, reset, cancel, slow } = useJob()
   const { trackFiles } = useRecentFiles()
@@ -212,6 +224,7 @@ export default function CompressPdf() {
                 </label>
               </div>
             )}
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

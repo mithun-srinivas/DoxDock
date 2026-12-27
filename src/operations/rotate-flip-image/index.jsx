@@ -9,12 +9,23 @@ import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { rotateFlipImage } from './helpers.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { rotate: 0, flipH: false, flipV: false }
+const SETTING_VALIDATORS = {
+  rotate: (value) => [0, 90, 180, 270].includes(Number(value)),
+  flipH: (value) => typeof value === 'boolean',
+  flipV: (value) => typeof value === 'boolean',
+}
 
 export default function RotateFlipImage() {
   const [file, setFile] = useState(null)
-  const [rotate, setRotate] = useState(0)
-  const [flipH, setFlipH] = useState(false)
-  const [flipV, setFlipV] = useState(false)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('rotate-flip-image', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { rotate, flipH, flipV } = settings
+  const setRotate = (rotate) => updateSettings({ rotate })
+  const setFlipH = (flipH) => updateSettings({ flipH })
+  const setFlipV = (flipV) => updateSettings({ flipV })
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
 
@@ -74,6 +85,7 @@ export default function RotateFlipImage() {
                 Flip vertical
               </label>
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <button type="button" className="btn-primary" onClick={go} disabled={running}>

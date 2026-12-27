@@ -8,14 +8,23 @@ import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { createGif } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
 
 const MAX_IMAGES = 20
+const DEFAULT_SETTINGS = { delay: 100, looped: true }
+const SETTING_VALIDATORS = {
+  delay: (value) => Number.isInteger(Number(value)) && Number(value) >= 50 && Number(value) <= 2000,
+  looped: (value) => typeof value === 'boolean',
+}
 
 export default function GifMaker() {
   const [files, setFiles] = useState([])
   const [notice, setNotice] = useState('')
-  const [delay, setDelay] = useState(100)
-  const [looped, setLooped] = useState(true)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('gif-maker', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { delay, looped } = settings
+  const setDelay = (delay) => updateSettings({ delay })
+  const setLooped = (looped) => updateSettings({ looped })
 
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
@@ -174,6 +183,7 @@ export default function GifMaker() {
               Images are fitted to a common canvas, with the longest side limited to 800 pixels. Transparent
               areas use a white background.
             </Note>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
