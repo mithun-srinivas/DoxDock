@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { decode, dimsOf, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { resizeImage } from './helpers.js'
@@ -19,6 +20,7 @@ export default function ResizeImage() {
   const [keepAspect, setKeepAspect] = useState(true)
   const [format, setFormat] = useState('keep')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = async (files) => {
     const f = files[0]
@@ -45,7 +47,22 @@ export default function ResizeImage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, keepAspect])
 
-  const go = () => run((p) => resizeImage(file, { mode, width, height, percent: Number(percent), keepAspect, format }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      resizeImage(file, {
+        mode,
+        width,
+        height,
+        percent: Number(percent),
+        keepAspect,
+        format,
+      }, p)
+    )
+
+    if (output) {
+      await trackFiles([file], 'resize-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { adjustImages } from './helpers.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
@@ -15,6 +16,7 @@ export default function AdjustImage() {
   const [contrast, setContrast] = useState(0)
   const [saturation, setSaturation] = useState(100)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const previewUrl = useMemo(() => (files[0] ? URL.createObjectURL(files[0]) : null), [files])
   useEffect(() => () => {
@@ -30,14 +32,19 @@ export default function AdjustImage() {
     setContrast(0)
     setSaturation(100)
   }
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       adjustImages(files, {
         brightness: Number(brightness),
         contrast: Number(contrast),
         saturation: Number(saturation),
       }, p),
     )
+
+    if (output) {
+      await trackFiles(files, 'adjust-image')
+    }
+  }
 
   const filterStyle = {
     filter: [

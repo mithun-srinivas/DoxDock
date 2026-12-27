@@ -7,27 +7,31 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { unlockPdf } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function UnlockPdf() {
   const [file, setFile] = useState(null)
   const [password, setPassword] = useState('')
   const { running, progress, error, result, run, reset } = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const pick = (files) => {
     setFile(files[0] || null)
     setPassword('')
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (!password.trim()) return
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       unlockPdf(file, password, onProgress).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-unlocked.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'unlock-pdf')
+    }
   }
 
   return (

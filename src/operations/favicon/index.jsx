@@ -7,6 +7,7 @@ import Icon from '../../components/Icon.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 
 import { generateFavicons } from './helpers.js'
@@ -22,14 +23,21 @@ export default function FaviconGenerator() {
     run,
     reset,
   } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
 
-  const go = () => {
-    run((onProgress) => generateFavicons(file, onProgress))
+  const go = async () => {
+    const output = await run((onProgress) =>
+      generateFavicons(file, onProgress),
+    )
+
+    if (output) {
+      await trackFiles([file], 'favicon')
+    }
   }
 
   return (

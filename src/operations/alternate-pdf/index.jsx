@@ -8,7 +8,7 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { dedupeFiles, skippedNotice } from '../../lib/dedupeFiles.js'
 import { alternatePdfs } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 const isPdf = (file) => /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)
 
 export default function AlternatePdf() {
@@ -16,7 +16,7 @@ export default function AlternatePdf() {
   const [notice, setNotice] = useState('')
   const [reverseSecond, setReverseSecond] = useState(false)
   const { running, progress, error, result, run, reset } = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const add = (incoming) => {
     const pdfs = incoming.filter(isPdf)
     const { unique, skipped } = dedupeFiles(files, pdfs)
@@ -42,14 +42,18 @@ export default function AlternatePdf() {
     reset()
   }
 
-  const interleave = () =>
-    run((onProgress) =>
+  const interleave = async () => {
+    const output = await run((onProgress) =>
       alternatePdfs(files, { reverseSecond }, onProgress).then((blob) => ({
         blob,
         filename: 'alternated.pdf',
       })),
     )
 
+    if (output) {
+      await trackFiles(files, 'alternate-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone

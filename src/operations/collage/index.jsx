@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { createCollage } from './helpers.js'
@@ -24,6 +25,7 @@ export default function Collage() {
   const [background, setBackground] = useState('#ffffff')
 
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
     const pick = (chosen) => {
     setFiles((current) => {
@@ -51,10 +53,10 @@ export default function Collage() {
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (files.length < 2) return
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       createCollage(
         files,
         {
@@ -65,6 +67,10 @@ export default function Collage() {
         onProgress,
       ),
     )
+
+    if (output) {
+      await trackFiles(files, 'collage')
+    }
   }
 
   return (

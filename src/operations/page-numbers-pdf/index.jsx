@@ -8,7 +8,7 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { addPageNumbers } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function PageNumbersPdf() {
   const [file, setFile] = useState(null)
   const [position, setPosition] = useState('bottom-center')
@@ -18,18 +18,28 @@ export default function PageNumbersPdf() {
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
 
+  const { trackFiles } = useRecentFiles()
+
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
-      addPageNumbers(file, { position, format, fontSize: Number(fontSize), start: Number(start) }, p).then((blob) => ({
+  const go = async () => {
+    const output = await run((p) =>
+      addPageNumbers(
+        file,
+        { position, format, fontSize: Number(fontSize), start: Number(start) },
+        p,
+      ).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-numbered.pdf`,
       })),
     )
 
+    if (output) {
+      await trackFiles([file], 'page-numbers-pdf')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" icon="fileText" />

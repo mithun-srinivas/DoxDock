@@ -272,9 +272,8 @@ export default function App() {
       <div className="flex min-h-0 flex-1">
         {/* Sidebar (desktop) */}
         <aside
-          className={`hidden flex-shrink-0 overflow-hidden bg-slate-50 transition-[width,border] duration-200 dark:bg-slate-900/50 lg:block ${
-            collapsed ? 'lg:w-0 border-r-0' : 'w-72 border-r border-slate-200 dark:border-slate-800'
-          }`}
+          className={`hidden flex-shrink-0 overflow-hidden bg-slate-50 transition-[width,border] duration-200 dark:bg-slate-900/50 lg:block ${collapsed ? 'lg:w-0 border-r-0' : 'w-72 border-r border-slate-200 dark:border-slate-800'
+            }`}
         >
           <div className="w-72 h-full overflow-auto">
             <Sidebar activeId={activeId} onSelect={handleSelect} onOpenPalette={() => setPaletteOpen(true)} />
@@ -332,7 +331,13 @@ export default function App() {
             ) : share !== undefined ? (
               <SharePicker received={share} onChoose={openShared} onCancel={() => handleSelect(null)} />
             ) : (
-              <Home onSelect={handleSelect} onOpenPalette={() => setPaletteOpen(true)} favorites={favorites} onToggleFavorite={toggleFavorite} />
+              <Home
+                onSelect={handleSelect}
+                onOpenPalette={() => setPaletteOpen(true)}
+                favorites={favorites}
+                onToggleFavorite={toggleFavorite}
+                onOpenRecent={openShared}
+              />
             )}
           </div>
 

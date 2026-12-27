@@ -1,3 +1,4 @@
+
 import { useState } from 'react'
 import Dropzone from '../../components/Dropzone.jsx'
 import Progress from '../../components/Progress.jsx'
@@ -6,6 +7,7 @@ import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import SizeCompare from '../../components/SizeCompare.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { compressPdf } from './helpers.js'
 
@@ -24,7 +26,10 @@ export default function CompressPdf() {
   const [dpi, setDpi] = useState(120)
   const [quality, setQuality] = useState(0.7)
   const [targetSizeMb, setTargetSizeMb] = useState('5')
+
   const { running, progress, error, result, run, reset, cancel, slow } = useJob()
+  const { trackFiles } = useRecentFiles()
+
   const targetBytes = Number(targetSizeMb) * 1024 * 1024
   const validTarget = Number.isFinite(targetBytes) && Number(targetSizeMb) >= 0.1
 
@@ -32,8 +37,9 @@ export default function CompressPdf() {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
+
+  const go = async () => {
+    const output = await run((p) =>
       compressPdf(
         file,
         {
@@ -50,6 +56,11 @@ export default function CompressPdf() {
       })),
     )
 
+    if (output) {
+      await trackFiles([file], 'compress-pdf')
+    }
+  }
+
   return (
     <div className="space-y-6">
       <Dropzone
@@ -64,17 +75,31 @@ export default function CompressPdf() {
         <>
           <div className="card flex items-center gap-3 p-3">
             <Icon name="fileText" className="h-5 w-5 text-brand-600" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span>
-            <span className="text-xs text-slate-400">{formatBytes(file.size)}</span>
+            <span className="min-w-0 flex-1 truncate text-sm font-medium">
+              {file.name}
+            </span>
+            <span className="text-xs text-slate-400">
+              {formatBytes(file.size)}
+            </span>
           </div>
 
           <div className="card space-y-4 p-4">
             <label className="block space-y-1">
               <span className="field-label">Method</span>
-              <select className="field-input" value={mode} onChange={(e) => setMode(e.target.value)}>
-                <option value="rasterize">Re-encode pages (best shrink; text becomes non-selectable)</option>
-                <option value="target">Target file size (automatically adjust quality)</option>
-                <option value="metadata">Strip metadata only (lossless; keeps text)</option>
+              <select
+                className="field-input"
+                value={mode}
+                onChange={(e) => setMode(e.target.value)}
+              >
+                <option value="rasterize">
+                  Re-encode pages (best shrink; text becomes non-selectable)
+                </option>
+                <option value="target">
+                  Target file size (automatically adjust quality)
+                </option>
+                <option value="metadata">
+                  Strip metadata only (lossless; keeps text)
+                </option>
               </select>
             </label>
 
@@ -94,10 +119,14 @@ export default function CompressPdf() {
                     aria-invalid={!validTarget}
                   />
                 </label>
-                <p id="pdf-target-size-help" className="text-xs text-slate-500 dark:text-slate-400">
-                  Tries up to 6 quality and resolution settings, entirely on this device. Pages become images
-                  and text is no longer selectable.
+
+                <p
+                  id="pdf-target-size-help"
+                  className="text-xs text-slate-500 dark:text-slate-400"
+                >
+                  Tries up to 6 quality and resolution settings, entirely on this device. Pages become images and text is no longer selectable.
                 </p>
+
                 {!validTarget && (
                   <p className="text-sm text-red-700 dark:text-red-300" role="alert">
                     Enter a target of at least 0.1 MB.
@@ -109,9 +138,13 @@ export default function CompressPdf() {
             {mode === 'rasterize' && (
               <div className="space-y-1">
                 <span className="field-label">Preset</span>
+
                 <div className="flex flex-wrap gap-2">
                   {COMPRESSION_PRESETS.map((preset) => {
-                    const active = Number(dpi) === preset.dpi && Number(quality) === preset.quality
+                    const active =
+                      Number(dpi) === preset.dpi &&
+                      Number(quality) === preset.quality
+
                     return (
                       <button
                         key={preset.id}
@@ -121,15 +154,17 @@ export default function CompressPdf() {
                           setDpi(preset.dpi)
                           setQuality(preset.quality)
                         }}
-                        className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-                          active
+                        className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${active
                             ? 'border-brand-600 bg-brand-600 text-white'
                             : 'border-slate-300 hover:border-brand-600 dark:border-slate-600'
-                        }`}
+                          }`}
                       >
                         {preset.label}
                         <span
-                          className={`ml-1.5 text-xs ${active ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}
+                          className={`ml-1.5 text-xs ${active
+                              ? 'text-white/80'
+                              : 'text-slate-500 dark:text-slate-400'
+                            }`}
                         >
                           {preset.dpi} dpi · {Math.round(preset.quality * 100)}%
                         </span>
@@ -137,7 +172,7 @@ export default function CompressPdf() {
                     )
                   })}
                 </div>
-                {/* "High" is ambiguous on its own — say which way it goes. */}
+
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Higher compression means a smaller file and a softer page. The sliders below stay editable.
                 </p>
@@ -148,7 +183,11 @@ export default function CompressPdf() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="space-y-1">
                   <span className="field-label">Resolution</span>
-                  <select className="field-input" value={dpi} onChange={(e) => setDpi(e.target.value)}>
+                  <select
+                    className="field-input"
+                    value={dpi}
+                    onChange={(e) => setDpi(e.target.value)}
+                  >
                     <option value={72}>72 dpi (smallest)</option>
                     <option value={96}>96 dpi</option>
                     <option value={120}>120 dpi (balanced)</option>
@@ -156,8 +195,11 @@ export default function CompressPdf() {
                     <option value={200}>200 dpi (sharp)</option>
                   </select>
                 </label>
+
                 <label className="space-y-1">
-                  <span className="field-label">JPEG quality: {Math.round(quality * 100)}%</span>
+                  <span className="field-label">
+                    JPEG quality: {Math.round(quality * 100)}%
+                  </span>
                   <input
                     type="range"
                     min="0.3"
@@ -182,49 +224,59 @@ export default function CompressPdf() {
               <Icon name="compress" className="h-4 w-4" />
               Compress PDF
             </button>
+
             {running && slow && (
               <button
                 type="button"
                 onClick={cancel}
-                className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500 bg-red-500 px-4 py-2 text-sm font-medium text-white hover:bg-red-600 hover:border-red-600 transition-colors"
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-red-500 bg-red-500 px-4 py-2 text-sm font-medium text-white transition-colors hover:border-red-600 hover:bg-red-600"
               >
                 <Icon name="x" className="h-4 w-4" />
                 Cancel
               </button>
             )}
+
             {result && <DownloadButton result={result} />}
           </div>
         </>
       )}
 
-      {running && progress && <Progress value={progress.value} message={progress.message} />}
+      {running && progress && (
+        <Progress value={progress.value} message={progress.message} />
+      )}
+
       {error && (
         <Note type="error" title="Compression failed">
           {error}
         </Note>
       )}
+
       {result && !running && (
         <>
           <SizeCompare before={result.before} after={result.after} />
+
           {result.targetBytes != null && (
             <div role="status" aria-live="polite">
               {result.reachedTarget ? (
                 <Note type="info" title="Target reached">
-                  Result: {formatBytes(result.after)} (requested {formatBytes(result.targetBytes)} or less).
+                  Result: {formatBytes(result.after)} (requested{' '}
+                  {formatBytes(result.targetBytes)} or less).
                 </Note>
               ) : (
                 <Note type="warning" title="Target not reachable">
-                  The smallest result from {result.attempts} attempts is {formatBytes(result.after)}; the
-                  requested size was {formatBytes(result.targetBytes)} or less. You can download this closest
-                  result or try a larger target.
+                  The smallest result from {result.attempts} attempts is{' '}
+                  {formatBytes(result.after)}; the requested size was{' '}
+                  {formatBytes(result.targetBytes)} or less. You can download
+                  this closest result or try a larger target.
                 </Note>
               )}
             </div>
           )}
+
           {result.targetBytes == null && result.after >= result.before && (
             <Note type="warning">
-              This PDF didn’t get smaller — it’s likely already optimized or text-only. Try the other method
-              or lower settings.
+              This PDF didn’t get smaller — it’s likely already optimized or
+              text-only. Try the other method or lower settings.
             </Note>
           )}
         </>

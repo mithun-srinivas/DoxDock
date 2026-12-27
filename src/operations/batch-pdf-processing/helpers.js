@@ -121,6 +121,7 @@ export async function processBatch(files, operation, options, onProgress, onFile
     }
 
     const successfulFiles = []
+    const successfulSourceFiles = []
     const failures = []
     const usedNames = new Set()
 
@@ -159,6 +160,8 @@ export async function processBatch(files, operation, options, onProgress, onFile
                 blob: result.blob,
             })
 
+            successfulSourceFiles.push(file)
+
             onFileUpdate?.({
                 index,
                 name: file.name,
@@ -196,6 +199,7 @@ export async function processBatch(files, operation, options, onProgress, onFile
 
     return {
         successfulFiles,
+        successfulSourceFiles,
         failures,
         zipBlob,
     }
