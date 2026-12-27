@@ -4,12 +4,14 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { readQr } from './helpers.js'
 
 export default function QrReader() {
   const [file, setFile] = useState(null)
   const [copied, setCopied] = useState(false)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0] || null)
@@ -17,15 +19,19 @@ export default function QrReader() {
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (!file) return
 
     setCopied(false)
 
-    run(async (onProgress) => {
+    const output = await run(async (onProgress) => {
       const text = await readQr(file, onProgress)
       return { text }
     })
+
+    if (output) {
+      await trackFiles([file], 'qr-reader')
+    }
   }
 
   const copyResult = async () => {

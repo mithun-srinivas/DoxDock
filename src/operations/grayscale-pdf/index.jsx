@@ -7,16 +7,24 @@ import Icon from "../../components/Icon.jsx"
 import { useJob } from "../../hooks/useJob.js"
 import { formatBytes } from "../../lib/format.js"
 import { grayscalePdf } from "./helpers.js"
+import { useRecentFiles } from "../../hooks/useRecentFiles.js"
 
 export default function GrayscalePdf() {
     const [file, setFile] = useState(null)
     const { running, progress, error, result, run, reset } = useJob()
+    const { trackFiles } = useRecentFiles()
 
     const pick = (files) => {
         setFile(files[0])
         reset()
     }
-    const go = () => run((p) => grayscalePdf(file, p))
+    const go = async () => {
+        const output = await run((p) => grayscalePdf(file, p))
+
+        if (output) {
+            await trackFiles([file], 'grayscale-pdf')
+        }
+    }
 
     return (
         <div className="space-y-6">

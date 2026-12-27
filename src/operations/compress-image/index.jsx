@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { compressImage } from './helpers.js'
 
@@ -14,12 +15,25 @@ export default function CompressImage() {
   const [maxDimension, setMaxDimension] = useState(0)
   const [format, setFormat] = useState('keep')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => compressImage(file, { quality: Number(quality), maxDimension: Number(maxDimension), format }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      compressImage(file, {
+        quality: Number(quality),
+        maxDimension: Number(maxDimension),
+        format,
+      }, p)
+    )
+
+    if (output) {
+      await trackFiles([file], 'compress-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

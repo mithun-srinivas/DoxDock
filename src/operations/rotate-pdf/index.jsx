@@ -8,6 +8,8 @@ import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName, parsePageRanges } from '../../lib/format.js'
 import { rotatePdf } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
+
 
 export default function RotatePdf() {
   const [file, setFile] = useState(null)
@@ -15,6 +17,7 @@ export default function RotatePdf() {
   const [range, setRange] = useState('')
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
+  const { trackFiles } = useRecentFiles()
 
   // Range is optional here — empty means "all pages" and is valid. Only
   // validate (and only show an error) once the user has typed something.
@@ -36,13 +39,18 @@ export default function RotatePdf() {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       rotatePdf(file, { angle: Number(angle), range }, p).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-rotated.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'rotate-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -53,7 +61,7 @@ export default function RotatePdf() {
           <div className="card flex items-center gap-3 p-3">
             <Icon name="fileText" className="h-5 w-5 text-brand-600" />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span>
-          <span className="text-xs text-slate-400">{formatBytes(file.size)}{pageCount != null && ` · ${pageCount} page${pageCount === 1 ? '' : 's'}`}</span>
+            <span className="text-xs text-slate-400">{formatBytes(file.size)}{pageCount != null && ` · ${pageCount} page${pageCount === 1 ? '' : 's'}`}</span>
           </div>
 
           <div className="card p-4">

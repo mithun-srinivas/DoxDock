@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { rotateFlipImage } from './helpers.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
@@ -15,12 +16,25 @@ export default function RotateFlipImage() {
   const [flipH, setFlipH] = useState(false)
   const [flipV, setFlipV] = useState(false)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => rotateFlipImage(file, { rotate: Number(rotate), flipH, flipV }, p))
+  const go = async () => {
+    const output = await run((p) =>
+      rotateFlipImage(file, {
+        rotate: Number(rotate),
+        flipH,
+        flipV,
+      }, p),
+    )
+
+    if (output) {
+      await trackFiles([file], 'rotate-flip-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

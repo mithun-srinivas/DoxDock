@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { csvToPdf } from './helpers.js'
 
@@ -14,17 +15,32 @@ export default function CsvToPdf() {
   const [showHeader, setShowHeader] = useState(true)
   const [orientation, setOrientation] = useState('landscape')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
-      csvToPdf(file, { fontSize: Number(fontSize), showHeader, orientation }, p).then(
-        (blob) => ({ blob, filename: `${baseName(file.name)}.pdf` }),
-      ),
+  const go = async () => {
+    const output = await run((p) =>
+      csvToPdf(
+        file,
+        {
+          fontSize: Number(fontSize),
+          showHeader,
+          orientation,
+        },
+        p,
+      ).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}.pdf`,
+      })),
     )
+
+    if (output) {
+      await trackFiles([file], 'csv-to-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

@@ -6,6 +6,7 @@ import Note from '../../components/Note.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { createGif } from './helpers.js'
 
 const MAX_IMAGES = 20
@@ -17,6 +18,7 @@ export default function GifMaker() {
   const [looped, setLooped] = useState(true)
 
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const addFiles = (incoming) => {
     const images = incoming.filter((file) => file.type.startsWith('image/'))
@@ -79,10 +81,16 @@ export default function GifMaker() {
     reset()
   }
 
-  const generate = () => {
+  const generate = async () => {
     if (files.length < 2) return
 
-    run((onProgress) => createGif(files, { delay, looped }, onProgress))
+    const output = await run((onProgress) =>
+      createGif(files, { delay, looped }, onProgress),
+    )
+
+    if (output) {
+      await trackFiles(files, 'gif-maker')
+    }
   }
 
   return (
