@@ -64,6 +64,8 @@ export default {
   'ebook-to-pdf.description': 'EPUB, TXT या HTML से PDF बनाएँ।',
   'edit-pdf.name': 'PDF संपादित करें',
   'edit-pdf.description': 'टेक्स्ट, आकृतियाँ और तस्वीरें जोड़ें या अंश हाइलाइट करें।',
+  'excel-to-pdf.name': 'Excel से PDF',
+  'excel-to-pdf.description': 'Excel या OpenDocument स्प्रेडशीट (.xlsx, .ods) को PDF में बदलें।',
   'extract-pdf-images.name': 'PDF से तस्वीरें निकालें',
   'extract-pdf-images.description': 'तस्वीरें अलग-अलग या ZIP में डाउनलोड करें।',
   'extract-text.name': 'टेक्स्ट निकालें',
