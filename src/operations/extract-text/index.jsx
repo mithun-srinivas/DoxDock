@@ -9,10 +9,16 @@ import { formatBytes, baseName } from '../../lib/format.js'
 import { downloadText } from '../../lib/download.js'
 import { extractText } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const SETTING_VALIDATORS = { format: (value) => ['text', 'markdown'].includes(value) }
 
 export default function ExtractText({ defaultFormat = 'text' }) {
   const [file, setFile] = useState(null)
-  const [format, setFormat] = useState(defaultFormat)
+  const [settings, updateSettings, resetSettings] = useOperationSettings(`extract-text-${defaultFormat}`, { format: defaultFormat }, SETTING_VALIDATORS)
+  const { format } = settings
+  const setFormat = (format) => updateSettings({ format })
   const [copyStatus, setCopyStatus] = useState('')
   const markdown = format === 'markdown'
   const preview = markdown ? 'Markdown' : 'Plain text'
@@ -86,6 +92,7 @@ export default function ExtractText({ defaultFormat = 'text' }) {
               <Icon name="fileText" className="h-4 w-4" />
               {markdown ? 'Convert to Markdown' : 'Extract text'}
             </button>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
         </>
       )}
