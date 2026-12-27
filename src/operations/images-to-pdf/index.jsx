@@ -6,6 +6,7 @@ import Note from '../../components/Note.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { imagesToPdf } from './helpers.js'
 
 export default function ImagesToPdf() {
@@ -15,6 +16,7 @@ export default function ImagesToPdf() {
   const [orientation, setOrientation] = useState('auto')
   const [margin, setMargin] = useState(0)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const addFiles = (incoming) => {
     const newFiles = incoming.filter((f) =>
@@ -39,12 +41,19 @@ export default function ImagesToPdf() {
     })
   const remove = (i) => setFiles((prev) => prev.filter((_, idx) => idx !== i))
 
-  const generate = () =>
-    run((onProgress) =>
-      imagesToPdf(files, { pageSize, orientation, margin: Number(margin) }, onProgress).then(
-        (blob) => ({ blob, filename: 'images.pdf' }),
-      ),
+  const generate = async () => {
+    const output = await run((onProgress) =>
+      imagesToPdf(
+        files,
+        { pageSize, orientation, margin: Number(margin) },
+        onProgress,
+      ).then((blob) => ({ blob, filename: 'images.pdf' })),
     )
+
+    if (output) {
+      await trackFiles(files, 'images-to-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

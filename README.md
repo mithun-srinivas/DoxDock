@@ -123,6 +123,7 @@ Operations whose client-side result has inherent limits are labelled honestly in
 | Extract Text | Output plain text or Markdown | Text-based PDFs only; **no OCR** for scans |
 | PDF → Word | Extract text into an editable `.docx` | **Text only** — complex layout, tables, and images are not preserved; no OCR |
 | Word → PDF | Convert `.docx` to PDF | **Approximate layout** — headings/lists/bold kept; exact fonts, images, columns, tables not reproduced |
+| Excel → PDF | Convert `.xlsx` / `.ods` workbooks, with sheet selection, orientation, fit-to-width and repeated header rows | **Best-effort layout** — formatted values, merged cells and basic cell styles kept; charts, pictures, borders, conditional formatting and column widths not reproduced; formulas are not recalculated |
 | Fill PDF Form | Fill AcroForm fields and optionally flatten | Only PDFs with real form fields |
 
 ### Image

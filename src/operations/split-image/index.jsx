@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { splitImage } from './helpers.js'
 
@@ -13,16 +14,17 @@ export default function SplitImage() {
   const [rows, setRows] = useState(2)
   const [columns, setColumns] = useState(2)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0] || null)
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (!file) return
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       splitImage(
         file,
         {
@@ -32,6 +34,10 @@ export default function SplitImage() {
         onProgress,
       ),
     )
+
+    if (output && output.length > 0) {
+      await trackFiles([file], 'split-image')
+    }
   }
 
   const totalTiles = Number(rows) * Number(columns)

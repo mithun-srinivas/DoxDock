@@ -7,12 +7,14 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { protectPdf } from './helpers.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 export default function ProtectPdf() {
   const [file, setFile] = useState(null)
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (files) => {
     setFile(files[0] || null)
@@ -23,16 +25,20 @@ export default function ProtectPdf() {
 
   const passwordMismatch = password && confirmPassword && password !== confirmPassword
 
-  const go = () => {
+  const go = async () => {
     if (!password.trim()) return
     if (password !== confirmPassword) return
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       protectPdf(file, password, onProgress).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-protected.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'protect-pdf')
+    }
   }
 
   return (

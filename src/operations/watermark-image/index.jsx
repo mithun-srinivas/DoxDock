@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ResultGallery from '../../components/ResultGallery.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { watermarkImages, POSITIONS } from './helpers.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
@@ -21,13 +22,14 @@ export default function WatermarkImage() {
   const [color, setColor] = useState('#ffffff')
   const [angle, setAngle] = useState(30)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const pick = (picked) => {
     setFiles(picked)
     reset()
   }
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       watermarkImages(
         files,
         {
@@ -44,6 +46,11 @@ export default function WatermarkImage() {
         p,
       ),
     )
+
+    if (output) {
+      await trackFiles(files, 'watermark-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

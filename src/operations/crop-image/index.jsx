@@ -6,6 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import Cropper from './Cropper.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { decode, dimsOf, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { cropImage } from './helpers.js'
 
@@ -15,6 +16,7 @@ export default function CropImage() {
   const [natural, setNatural] = useState(null)
   const [sel, setSel] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   useEffect(() => () => url && URL.revokeObjectURL(url), [url])
 
@@ -38,7 +40,13 @@ export default function CropImage() {
     }
   }
 
-  const go = () => run((p) => cropImage(file, sel, p))
+  const go = async () => {
+    const output = await run((p) => cropImage(file, sel, p))
+
+    if (output) {
+      await trackFiles([file], 'crop-image')
+    }
+  }
 
   return (
     <div className="space-y-6">

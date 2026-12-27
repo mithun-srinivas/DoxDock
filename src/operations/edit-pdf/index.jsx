@@ -7,6 +7,7 @@ import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
 import { downloadBlob } from '../../lib/download.js'
 import { openForRender, renderPage, prepareImage, exportEditedPdf, FONT_CSS } from './helpers.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 const FONT_OPTIONS = ['Helvetica', 'Times', 'Courier']
 
@@ -187,7 +188,7 @@ export default function EditPdf() {
   const imgInputRef = useRef(null)
   const loadJob = useJob()
   const exportJob = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const commit = useCallback((updater) => {
     setAnnos((prev) => {
       historyRef.current.push(prev)
@@ -236,10 +237,10 @@ export default function EditPdf() {
   useEffect(() => {
     let alive = true
     if (!pdfjsDoc || !canvasRef.current) return
-    ;(async () => {
-      const d = await renderPage(pdfjsDoc, pageIndex + 1, canvasRef.current, displayW)
-      if (alive && d) setDims(d)
-    })()
+      ; (async () => {
+        const d = await renderPage(pdfjsDoc, pageIndex + 1, canvasRef.current, displayW)
+        if (alive && d) setDims(d)
+      })()
     return () => {
       alive = false
     }
@@ -439,8 +440,18 @@ export default function EditPdf() {
     if (!/\.pdf$/i.test(n)) n += '.pdf'
     return n
   }
-  const doExport = () =>
-    exportJob.run((p) => exportEditedPdf(bytesRef.current, annos, p).then((blob) => ({ blob, filename: finalName() })))
+  const doExport = async () => {
+    const output = await exportJob.run((p) =>
+      exportEditedPdf(bytesRef.current, annos, p).then((blob) => ({
+        blob,
+        filename: finalName(),
+      })),
+    )
+
+    if (output) {
+      await trackFiles([file], 'edit-pdf')
+    }
+  }
 
   const openStandalone = () => {
     const isExt = /^(chrome|moz)-extension:$/.test(window.location.protocol)
@@ -593,83 +604,83 @@ export default function EditPdf() {
                 className="absolute inset-0"
                 style={{ cursor: tool === 'select' ? 'default' : 'crosshair', touchAction: 'none' }}
               >
-               {dims && (<>
-                {/* draw + line + draft as SVG */}
-                <svg width={displayW} height={dims.heightPt * scale} className="pointer-events-none absolute inset-0">
-                  {svgAnnos.map((a) =>
-                    a.type === 'draw' ? (
-                      <polyline
-                        key={a.id}
-                        points={a.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')}
-                        fill="none"
-                        stroke={a.color}
-                        strokeWidth={a.width * scale}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
-                        onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
-                        opacity={selectedId === a.id ? 0.7 : 1}
-                      />
-                    ) : (
-                      <line
-                        key={a.id}
-                        x1={a.x1 * scale} y1={a.y1 * scale} x2={a.x2 * scale} y2={a.y2 * scale}
-                        stroke={a.color} strokeWidth={a.width * scale} strokeLinecap="round"
-                        style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
-                        onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
-                        opacity={selectedId === a.id ? 0.6 : 1}
-                      />
-                    ),
-                  )}
-                  {draft && draft.type === 'draw' && (
-                    <polyline points={draft.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} fill="none" stroke={draft.color} strokeWidth={draft.width * scale} strokeLinecap="round" strokeLinejoin="round" />
-                  )}
-                  {draft && draft.type === 'line' && (
-                    <line x1={draft.x1 * scale} y1={draft.y1 * scale} x2={draft.x2 * scale} y2={draft.y2 * scale} stroke={draft.color} strokeWidth={draft.width * scale} strokeLinecap="round" />
-                  )}
-                </svg>
+                {dims && (<>
+                  {/* draw + line + draft as SVG */}
+                  <svg width={displayW} height={dims.heightPt * scale} className="pointer-events-none absolute inset-0">
+                    {svgAnnos.map((a) =>
+                      a.type === 'draw' ? (
+                        <polyline
+                          key={a.id}
+                          points={a.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')}
+                          fill="none"
+                          stroke={a.color}
+                          strokeWidth={a.width * scale}
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
+                          onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
+                          opacity={selectedId === a.id ? 0.7 : 1}
+                        />
+                      ) : (
+                        <line
+                          key={a.id}
+                          x1={a.x1 * scale} y1={a.y1 * scale} x2={a.x2 * scale} y2={a.y2 * scale}
+                          stroke={a.color} strokeWidth={a.width * scale} strokeLinecap="round"
+                          style={{ pointerEvents: tool === 'select' ? 'stroke' : 'none', cursor: 'move' }}
+                          onPointerDown={(e) => { e.stopPropagation(); setSelectedId(a.id) }}
+                          opacity={selectedId === a.id ? 0.6 : 1}
+                        />
+                      ),
+                    )}
+                    {draft && draft.type === 'draw' && (
+                      <polyline points={draft.points.map((p) => `${p.x * scale},${p.y * scale}`).join(' ')} fill="none" stroke={draft.color} strokeWidth={draft.width * scale} strokeLinecap="round" strokeLinejoin="round" />
+                    )}
+                    {draft && draft.type === 'line' && (
+                      <line x1={draft.x1 * scale} y1={draft.y1 * scale} x2={draft.x2 * scale} y2={draft.y2 * scale} stroke={draft.color} strokeWidth={draft.width * scale} strokeLinecap="round" />
+                    )}
+                  </svg>
 
-                {/* box annotations */}
-                {boxAnnos.map((a) => (
-                  <AnnotationBox
-                    key={a.id}
-                    a={a}
-                    scale={scale}
-                    selectTool={tool === 'select'}
-                    selected={selectedId === a.id}
-                    editing={editingId === a.id}
-                    onSelect={setSelectedId}
-                    onChange={updateAnno}
-                    onEdit={setEditingId}
-                    onCommitText={(id, text) => {
-                      setEditingId(null)
-                      if (!text.trim()) {
-                        commit((prev) => prev.filter((x) => x.id !== id))
-                        setSelectedId(null)
-                      } else {
-                        commit((prev) => prev.map((x) => (x.id === id ? { ...x, text } : x)))
-                      }
-                    }}
-                  />
-                ))}
+                  {/* box annotations */}
+                  {boxAnnos.map((a) => (
+                    <AnnotationBox
+                      key={a.id}
+                      a={a}
+                      scale={scale}
+                      selectTool={tool === 'select'}
+                      selected={selectedId === a.id}
+                      editing={editingId === a.id}
+                      onSelect={setSelectedId}
+                      onChange={updateAnno}
+                      onEdit={setEditingId}
+                      onCommitText={(id, text) => {
+                        setEditingId(null)
+                        if (!text.trim()) {
+                          commit((prev) => prev.filter((x) => x.id !== id))
+                          setSelectedId(null)
+                        } else {
+                          commit((prev) => prev.map((x) => (x.id === id ? { ...x, text } : x)))
+                        }
+                      }}
+                    />
+                  ))}
 
-                {/* draft box preview */}
-                {draft && ['rect', 'ellipse', 'highlight', 'whiteout'].includes(draft.type) && (
-                  <div
-                    className="pointer-events-none absolute"
-                    style={{
-                      left: draft.x * scale,
-                      top: draft.y * scale,
-                      width: draft.w * scale,
-                      height: draft.h * scale,
-                      border: draft.type === 'rect' || draft.type === 'ellipse' ? `${draft.width * scale}px solid ${draft.color}` : undefined,
-                      borderRadius: draft.type === 'ellipse' ? '50%' : 0,
-                      background: draft.type === 'highlight' ? draft.color : draft.type === 'whiteout' ? '#fff' : undefined,
-                      opacity: draft.type === 'highlight' ? 0.35 : 1,
-                    }}
-                  />
-                )}
-               </>)}
+                  {/* draft box preview */}
+                  {draft && ['rect', 'ellipse', 'highlight', 'whiteout'].includes(draft.type) && (
+                    <div
+                      className="pointer-events-none absolute"
+                      style={{
+                        left: draft.x * scale,
+                        top: draft.y * scale,
+                        width: draft.w * scale,
+                        height: draft.h * scale,
+                        border: draft.type === 'rect' || draft.type === 'ellipse' ? `${draft.width * scale}px solid ${draft.color}` : undefined,
+                        borderRadius: draft.type === 'ellipse' ? '50%' : 0,
+                        background: draft.type === 'highlight' ? draft.color : draft.type === 'whiteout' ? '#fff' : undefined,
+                        opacity: draft.type === 'highlight' ? 0.35 : 1,
+                      }}
+                    />
+                  )}
+                </>)}
               </div>
             </div>
           </div>

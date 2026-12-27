@@ -7,17 +7,27 @@ import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { pdfToWord } from './helpers.js'
-
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 export default function PdfToWord() {
   const [file, setFile] = useState(null)
   const { running, progress, error, result, run, reset, slow, cancel } = useJob()
-
+  const { trackFiles } = useRecentFiles()
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () => run((p) => pdfToWord(file, p).then((blob) => ({ blob, filename: `${baseName(file.name)}.docx` })))
+  const go = async () => {
+    const output = await run((p) =>
+      pdfToWord(file, p).then((blob) => ({
+        blob,
+        filename: `${baseName(file.name)}.docx`,
+      }))
+    )
 
+    if (output) {
+      await trackFiles([file], 'pdf-to-word')
+    }
+  }
   return (
     <div className="space-y-6">
       <Dropzone onFiles={pick} accept="application/pdf,.pdf" multiple={false} label="Drop a PDF here or click to browse" icon="fileText" />

@@ -13,6 +13,11 @@
 //   - opensource.org                      (license reference)
 //   - Localhost, `self`, or relative URLs; data: and blob: URIs
 //
+// Test files (*.test.js / *.test.jsx) are skipped: they are never bundled or
+// shipped to users, and often contain URL literals on purpose (e.g. asserting
+// that an external <img src> or <iframe> is stripped by a sanitizer), which are
+// not network references in the shipped app.
+//
 // Uses only Node built-ins (no `glob`) so it runs in CI without `npm install`.
 
 import { readFileSync, readdirSync } from 'node:fs'
@@ -47,7 +52,8 @@ function walk(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name)
     if (entry.isDirectory()) out.push(...walk(full))
-    else if (EXTENSIONS.has(path.extname(entry.name))) out.push(full)
+    else if (EXTENSIONS.has(path.extname(entry.name)) && !/\.test\.jsx?$/.test(entry.name))
+      out.push(full)
   }
   return out
 }
