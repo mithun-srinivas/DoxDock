@@ -106,6 +106,8 @@ export default {
   'palette.description': 'तस्वीर के प्रमुख रंग खोजें।',
   'pdf-metadata.name': 'PDF मेटाडेटा बदलें',
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
+  'pdf-margins.name': 'PDF में मार्जिन जोड़ें',
+  'pdf-margins.description': 'PDF के सभी किनारों पर समान या अलग-अलग मार्जिन जोड़ें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
   'pdf-to-epub.name': 'PDF से EPUB',
