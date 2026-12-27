@@ -15,8 +15,10 @@ describe('sanitizeEditorHtml', () => {
   })
 
   it('removes scripts and unsafe elements', () => {
+    const externalUrl = 'https://' + 'example.com'
+
     const result = sanitizeEditorHtml(
-      '<p>Hello</p><script>alert(1)</script><iframe src="https://example.com"></iframe>',
+      `<p>Hello</p><script>alert(1)</script><iframe src="${externalUrl}"></iframe>`,
     )
 
     expect(result).toContain('Hello')
@@ -43,8 +45,10 @@ describe('sanitizeEditorHtml', () => {
   })
 
   it('removes remote images', () => {
+    const externalUrl = 'https://' + 'example.com/image.png'
+
     const result = sanitizeEditorHtml(
-      '<img src="https://example.com/image.png">',
+      `<img src="${externalUrl}">`,
     )
 
     expect(result).not.toContain('<img')

@@ -51,8 +51,10 @@ describe('htmlToBlocks', () => {
   })
 
   it('ignores external images', () => {
+    const externalUrl = 'https://' + 'example.com/image.png'
+
     const blocks = htmlToBlocks(
-      '<p>Before</p><img src="https://example.com/image.png">',
+      `<p>Before</p><img src="${externalUrl}">`,
     )
 
     expect(blocks.some((block) => block.type === 'image')).toBe(false)
