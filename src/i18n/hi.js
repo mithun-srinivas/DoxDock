@@ -110,6 +110,8 @@ export default {
   'merge-pdfs.description': 'कई PDF को एक फ़ाइल में जोड़ें।',
   'organize-pdf.name': 'PDF व्यवस्थित करें',
   'organize-pdf.description': 'थंबनेल के ज़रिए पन्नों का क्रम बदलें, घुमाएँ, डुप्लिकेट करें या हटाएँ।',
+  'pdf-bookmarks.name': 'PDF बुकमार्क',
+  'pdf-bookmarks.description': 'PDF फ़ाइलों के बुकमार्क देखें, जोड़ें, संपादित करें और व्यवस्थित करें।',
   'pdf-layout.name': 'PDF पृष्ठ विन्यास',
   'pdf-layout.description': 'हर शीट पर कई PDF पन्ने रखें या पुस्तिका छपाई के लिए पन्ने व्यवस्थित करें।',
   'page-numbers-pdf.name': 'पृष्ठ संख्या जोड़ें',
@@ -123,8 +125,6 @@ export default {
   'pdf-metadata.description': 'दस्तावेज़ का शीर्षक और लेखक बदलें।',
   'pdf-inspector.name': 'PDF निरीक्षक',
   'pdf-inspector.description': 'PDF का मेटाडेटा, पृष्ठों का आकार, फ़ॉन्ट और सुरक्षा जानकारी देखें।',
-  'pdf-margins.name': 'PDF के हाशिए बदलें',
-  'pdf-margins.description': 'PDF के पृष्ठों के हाशिए समायोजित करें।',
   'pdf-stamp.name': 'PDF पर मुहर लगाएँ',
   'pdf-stamp.description': 'हेडर, फ़ुटर या बेट्स संख्या लगाएँ।',
   'pdf-to-epub.name': 'PDF से EPUB',
@@ -194,13 +194,12 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
-  'pdf-margins.name': 'PDF में मार्जिन जोड़ें',
-  'pdf-margins.description':
-    'PDF के पन्नों में ऊपर, नीचे, दाएँ और बाएँ मार्जिन जोड़ें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
   'word-counter.name': 'शब्द काउंटर',
   'word-counter.description': 'टेक्स्ट या PDF के शब्द, अक्षर, पंक्तियाँ और पढ़ने का समय गिनें।',
   'word-counter.notes':
     'पढ़ने का समय 200 शब्द प्रति मिनट मानकर निकाला जाता है। PDF में पंक्तियों की संख्या अनुमानित होती है, और स्कैन की गई PDF में गिनने लायक टेक्स्ट नहीं होता। चीनी जैसी बिना स्पेस वाली भाषाओं के शब्द अलग नहीं किए जाते।',
+  'social-resizer.name': 'सोशल मीडिया इमेज रिसाइज़र',
+  'social-resizer.description': 'लोकप्रिय सोशल मीडिया आकारों में इमेज का आकार बदलें।',
 }
