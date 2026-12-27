@@ -194,4 +194,6 @@ export default {
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
   'barcode-generator.name': '1D बारकोड जनरेटर',
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
+  'social-resizer.name': 'सोशल मीडिया इमेज रिसाइज़र',
+  'social-resizer.description': 'लोकप्रिय सोशल मीडिया आकारों में इमेज का आकार बदलें।',
 }
