@@ -29,4 +29,10 @@ jobs:
       # so this job stays green on build alone in the meantime.
       - run: npm run lint --if-present
 
+      # Unit tests (vitest). This includes src/i18n/catalog.test.js, which
+      # asserts every operation has English + Hindi name/description — so a new
+      # operation that forgets its hi.js entry now fails CI instead of landing
+      # and breaking the suite on main.
+      - run: npm test
+
       - run: npm run build

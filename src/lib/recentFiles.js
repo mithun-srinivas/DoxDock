@@ -217,7 +217,22 @@ export async function getRecentFiles({ now = Date.now() } = {}) {
 
     await done
 
-    return records.sort((a, b) => b.lastOpened - a.lastOpened)
+    // Reconstruct a proper File from the stored blob + metadata. IndexedDB's
+    // structured clone does not preserve a File's name on every engine (e.g.
+    // Node 22 in CI returns it without a name), so rebuild it from the fields
+    // we stored explicitly. This keeps record.file.name reliable everywhere.
+    return records
+        .map((record) => ({
+            ...record,
+            file:
+                record.file instanceof File && record.file.name
+                    ? record.file
+                    : new File([record.file], record.name, {
+                          type: record.type,
+                          lastModified: record.lastModified,
+                      }),
+        }))
+        .sort((a, b) => b.lastOpened - a.lastOpened)
 }
 
 /**
