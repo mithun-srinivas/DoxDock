@@ -92,6 +92,9 @@ export default {
   'image-annotator.description': 'तस्वीर पर पेन, आकार, तीर, टेक्स्ट और हाइलाइट जोड़ें।',
   'image-ocr.name': 'तस्वीर से टेक्स्ट पढ़ें',
   'image-ocr.description': 'OCR से तस्वीर का टेक्स्ट पहचानें।',
+  'image-to-base64.name': 'तस्वीर ↔ Base64 / Data URI',
+  'image-to-base64.description':
+    'तस्वीर को कॉपी करने योग्य Base64 Data URI में बदलें, या Data URI से वापस डाउनलोड करने योग्य तस्वीर बनाएँ।',
   'images-to-pdf.name': 'तस्वीरों से PDF',
   'images-to-pdf.description': 'कई तस्वीरों को एक PDF में जोड़ें।',
   'invert-image.name': 'तस्वीर के रंग उलटें',
