@@ -110,6 +110,8 @@ export default {
   'merge-pdfs.description': 'कई PDF को एक फ़ाइल में जोड़ें।',
   'organize-pdf.name': 'PDF व्यवस्थित करें',
   'organize-pdf.description': 'थंबनेल के ज़रिए पन्नों का क्रम बदलें, घुमाएँ, डुप्लिकेट करें या हटाएँ।',
+  'pdf-bookmarks.name': 'PDF बुकमार्क',
+  'pdf-bookmarks.description': 'PDF फ़ाइलों के बुकमार्क देखें, जोड़ें, संपादित करें और व्यवस्थित करें।',
   'pdf-layout.name': 'PDF पृष्ठ विन्यास',
   'pdf-layout.description': 'हर शीट पर कई PDF पन्ने रखें या पुस्तिका छपाई के लिए पन्ने व्यवस्थित करें।',
   'page-numbers-pdf.name': 'पृष्ठ संख्या जोड़ें',
