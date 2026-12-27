@@ -8,10 +8,17 @@ import { useJob } from '../../hooks/useJob.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { upscaleImages } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { scale: 2 }
+const SETTING_VALIDATORS = { scale: (value) => [2, 4].includes(Number(value)) }
 
 export default function UpscaleImage() {
   const [files, setFiles] = useState([])
-  const [scale, setScale] = useState(2)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('upscale-image', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { scale } = settings
+  const setScale = (scale) => updateSettings({ scale })
   const { running, slow, progress, error, result, run, reset, cancel } = useJob()
   const { trackFiles } = useRecentFiles()
 
@@ -58,6 +65,7 @@ export default function UpscaleImage() {
                 ))}
               </div>
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
 
             <div className="flex gap-3">
               <button type="button" className="btn-primary" onClick={go} disabled={running}>

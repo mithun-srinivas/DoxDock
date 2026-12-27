@@ -9,12 +9,22 @@ import { formatBytes, baseName, parsePageRanges } from '../../lib/format.js'
 import { rotatePdf } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { angle: 90, range: '' }
+const SETTING_VALIDATORS = {
+  angle: (value) => [90, 180, 270].includes(Number(value)),
+  range: (value) => typeof value === 'string' && value.length <= 200,
+}
 
 
 export default function RotatePdf() {
   const [file, setFile] = useState(null)
-  const [angle, setAngle] = useState(90)
-  const [range, setRange] = useState('')
+  const [settings, updateSettings, resetSettings] = useOperationSettings('rotate-pdf', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { angle, range } = settings
+  const setAngle = (angle) => updateSettings({ angle })
+  const setRange = (range) => updateSettings({ range })
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
   const { trackFiles } = useRecentFiles()
@@ -90,6 +100,7 @@ export default function RotatePdf() {
                 {rangeError && <span className="block text-xs text-red-600 dark:text-red-400">{rangeError}</span>}
               </label>
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

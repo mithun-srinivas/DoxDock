@@ -9,12 +9,24 @@ import { formatBytes, baseName } from '../../lib/format.js'
 import { addPageNumbers } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { position: 'bottom-center', format: 'n', fontSize: 11, start: 1 }
+const SETTING_VALIDATORS = {
+  position: (value) => ['bottom-center', 'bottom-right', 'bottom-left', 'top-center', 'top-right', 'top-left'].includes(value),
+  format: (value) => ['n', 'page-n', 'n-of-total'].includes(value),
+  fontSize: (value) => Number.isInteger(Number(value)) && Number(value) >= 8 && Number(value) <= 24,
+  start: (value) => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= 100000,
+}
 export default function PageNumbersPdf() {
   const [file, setFile] = useState(null)
-  const [position, setPosition] = useState('bottom-center')
-  const [format, setFormat] = useState('n')
-  const [fontSize, setFontSize] = useState(11)
-  const [start, setStart] = useState(1)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('page-numbers-pdf', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { position, format, fontSize, start } = settings
+  const setPosition = (position) => updateSettings({ position })
+  const setFormat = (format) => updateSettings({ format })
+  const setFontSize = (fontSize) => updateSettings({ fontSize })
+  const setStart = (start) => updateSettings({ start })
   const { running, progress, error, result, run, reset } = useJob()
   const { pageCount } = usePdfPageCount(file)
 
@@ -82,6 +94,7 @@ export default function PageNumbersPdf() {
                 <input type="number" min="0" className="field-input" value={start} onChange={(e) => setStart(e.target.value)} />
               </label>
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

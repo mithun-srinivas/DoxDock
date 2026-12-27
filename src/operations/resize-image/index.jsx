@@ -9,16 +9,30 @@ import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { decode, dimsOf, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { resizeImage } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { mode: 'dimensions', width: '', height: '', percent: 50, keepAspect: true, format: 'keep' }
+const SETTING_VALIDATORS = {
+  mode: (value) => ['dimensions', 'percent'].includes(value),
+  width: (value) => value === '' || (Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 20000),
+  height: (value) => value === '' || (Number.isInteger(Number(value)) && Number(value) > 0 && Number(value) <= 20000),
+  percent: (value) => Number.isInteger(Number(value)) && Number(value) >= 5 && Number(value) <= 200,
+  keepAspect: (value) => typeof value === 'boolean',
+  format: (value) => ['keep', 'jpeg', 'png', 'webp'].includes(value),
+}
 
 export default function ResizeImage() {
   const [file, setFile] = useState(null)
   const [srcDims, setSrcDims] = useState(null)
-  const [mode, setMode] = useState('dimensions')
-  const [width, setWidth] = useState('')
-  const [height, setHeight] = useState('')
-  const [percent, setPercent] = useState(50)
-  const [keepAspect, setKeepAspect] = useState(true)
-  const [format, setFormat] = useState('keep')
+  const [settings, updateSettings, resetSettings] = useOperationSettings('resize-image', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { mode, width, height, percent, keepAspect, format } = settings
+  const setMode = (mode) => updateSettings({ mode })
+  const setWidth = (width) => updateSettings({ width })
+  const setHeight = (height) => updateSettings({ height })
+  const setPercent = (percent) => updateSettings({ percent })
+  const setKeepAspect = (keepAspect) => updateSettings({ keepAspect })
+  const setFormat = (format) => updateSettings({ format })
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
 
@@ -31,8 +45,8 @@ export default function ResizeImage() {
       const bmp = await decode(f)
       const d = dimsOf(bmp)
       setSrcDims(d)
-      setWidth(String(d.width))
-      setHeight(String(d.height))
+      if (!width) setWidth(String(d.width))
+      if (!height) setHeight(String(d.height))
       bmp.close?.()
     } catch {
       /* ignore, error surfaces on run */
@@ -121,6 +135,7 @@ export default function ResizeImage() {
                 </select>
               </label>
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <button type="button" className="btn-primary" onClick={go} disabled={running}>

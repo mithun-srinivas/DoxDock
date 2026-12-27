@@ -9,11 +9,22 @@ import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { canEncode, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { convertImage } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const DEFAULT_SETTINGS = { format: 'png', quality: 0.9 }
+const SETTING_VALIDATORS = {
+  format: (value) => ['png', 'jpeg', 'webp', 'avif'].includes(value),
+  quality: (value) => Number.isFinite(Number(value)) && Number(value) >= 0.1 && Number(value) <= 1,
+}
+
 
 export default function ConvertImage() {
   const [file, setFile] = useState(null)
-  const [format, setFormat] = useState('png')
-  const [quality, setQuality] = useState(0.9)
+  const [settings, updateSettings, resetSettings] = useOperationSettings('convert-image', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { format, quality } = settings
+  const setFormat = (format) => updateSettings({ format })
+  const setQuality = (quality) => updateSettings({ quality })
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
   const [avifSupported] = useState(() => canEncode('image/avif'))
@@ -70,6 +81,7 @@ export default function ConvertImage() {
                 </label>
               )}
             </div>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           <button type="button" className="btn-primary" onClick={go} disabled={running}>
