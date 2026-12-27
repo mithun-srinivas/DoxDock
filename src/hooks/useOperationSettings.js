@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useLocalStorage } from './useLocalStorage.js'
 
 const STORAGE_PREFIX = 'doxdock:operation-settings:'
@@ -28,10 +28,6 @@ export function useOperationSettings(operation, defaults, validators = {}) {
     [stored, defaults, validators],
   )
 
-  useEffect(() => {
-    if (JSON.stringify(stored) !== JSON.stringify(settings)) setStored(settings)
-  }, [stored, settings, setStored])
-
   const updateSettings = useCallback((updates) => {
     setStored((current) => ({
       ...sanitizeOperationSettings(current, defaults, validators),
@@ -49,8 +45,3 @@ export function useOperationSettings(operation, defaults, validators = {}) {
   return [settings, updateSettings, resetSettings]
 }
 
-export const isNumberBetween = (min, max) => (value) =>
-  (typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')) &&
-  Number.isFinite(Number(value)) && Number(value) >= min && Number(value) <= max
-
-export const isOneOf = (...allowed) => (value) => allowed.includes(value)
