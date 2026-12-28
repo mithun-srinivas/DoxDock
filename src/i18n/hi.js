@@ -169,4 +169,9 @@ export default {
   'batch-pdf-processing.name': 'बैच PDF प्रोसेसिंग',
   'batch-pdf-processing.description':
     'एक ही टूल से कई PDF फ़ाइलों को प्रोसेस करें और सफल फ़ाइलों को ZIP में डाउनलोड करें।',
+  'pdf-margins.name': 'PDF के मार्जिन बदलें',
+  'pdf-margins.description': 'PDF के पन्नों के चारों ओर मार्जिन जोड़ें या बदलें।',
+  'image-border.name': 'तस्वीर पर बॉर्डर लगाएँ',
+  'image-border.description': 'तस्वीर के चारों ओर रंगीन बॉर्डर और अंदर पैडिंग जोड़ें।',
+
 }
