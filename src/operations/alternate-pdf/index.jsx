@@ -24,7 +24,7 @@ export default function AlternatePdf() {
     filesRef.current = files
   }, [files])
 
-  const generationRef = useRef(0)
+  const revisionRef = useRef(0)
   const queueRef = useRef(Promise.resolve())
 
   const add = useCallback(
@@ -32,28 +32,41 @@ export default function AlternatePdf() {
       const pdfs = (incoming || []).filter(isPdf)
       if (pdfs.length === 0) return
 
-      const gen = generationRef.current
+      const startRevision = revisionRef.current
       queueRef.current = queueRef.current
         .then(async () => {
-          if (gen !== generationRef.current) return
-          const currentFiles = filesRef.current
+          // Read the latest list right before hashing so dedupe decisions use
+          // current membership, not a snapshot taken when the picker fired.
+          const currentFiles = [...filesRef.current]
+          let result
           try {
-            const { unique, skipped } = await dedupeFiles(currentFiles, pdfs)
-            if (gen !== generationRef.current) return
-            setAddError('')
-            setNotice(skipped > 0 ? skippedNotice(skipped) : '')
-            if (unique.length === 0) return
-            const next = [...filesRef.current, ...unique]
-            setFiles(next)
-            filesRef.current = next
-            reset()
+            result = await dedupeFiles(currentFiles, pdfs)
           } catch (err) {
-            if (gen !== generationRef.current) return
+            if (revisionRef.current !== startRevision) return
             setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
+            return
           }
+
+          // If the list changed while hashing, re-evaluate against the latest
+          // membership so removals/additions are not ignored or stale-applied.
+          if (revisionRef.current !== startRevision) {
+            result = await dedupeFiles([...filesRef.current], pdfs)
+          }
+          if (revisionRef.current !== startRevision) return
+
+          const { unique, skipped } = result
+          setAddError('')
+          setNotice(skipped > 0 ? skippedNotice(skipped) : '')
+          if (unique.length === 0) return
+          setFiles((prev) => {
+            const next = [...prev, ...unique]
+            filesRef.current = next
+            return next
+          })
+          reset()
         })
         .catch((err) => {
-          if (gen !== generationRef.current) return
+          if (revisionRef.current !== startRevision) return
           setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
         })
     },
@@ -61,6 +74,7 @@ export default function AlternatePdf() {
   )
 
   const move = (from, to) => {
+    revisionRef.current += 1
     setFiles((prev) => {
       const next = [...prev]
       const [item] = next.splice(from, 1)
@@ -72,7 +86,7 @@ export default function AlternatePdf() {
   }
 
   const clear = () => {
-    generationRef.current += 1
+    revisionRef.current += 1
     setFiles([])
     filesRef.current = []
     setNotice('')
@@ -81,6 +95,7 @@ export default function AlternatePdf() {
   }
 
   const removeAt = (i) => {
+    revisionRef.current += 1
     setFiles((prev) => {
       const next = prev.filter((_, idx) => idx !== i)
       filesRef.current = next

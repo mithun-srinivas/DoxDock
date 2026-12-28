@@ -4,11 +4,13 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 
-async function writePdf(path, text) {
+async function writePdf(path, pageCount, text) {
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
-  const page = doc.addPage([200, 200])
-  page.drawText(text, { x: 10, y: 100, size: 8, font })
+  for (let i = 0; i < pageCount; i++) {
+    const page = doc.addPage([200, 200])
+    page.drawText(`${text} ${i}`, { x: 10, y: 100, size: 8, font })
+  }
   await writeFile(path, await doc.save())
 }
 
@@ -27,8 +29,8 @@ test.describe('Alternate PDFs', () => {
     const dir = await mkdtemp(join(tmpdir(), 'doxdock-alternate-'))
     const fronts = join(dir, 'fronts.pdf')
     const backs = join(dir, 'backs.pdf')
-    await writePdf(fronts, 'front page')
-    await writePdf(backs, 'back page')
+    await writePdf(fronts, 2, 'front')
+    await writePdf(backs, 2, 'back')
 
     const main = page.getByRole('main')
     await page.goto('/#/alternate-pdf')
@@ -55,8 +57,6 @@ test.describe('Alternate PDFs', () => {
     })
 
     const dir = await mkdtemp(join(tmpdir(), 'doxdock-alternate-dedupe-'))
-    const textA = 'A'.repeat(100)
-    const textB = 'B'.repeat(100)
     await import('node:fs/promises').then((fs) =>
       Promise.all([
         fs.mkdir(join(dir, 'a'), { recursive: true }),
@@ -67,8 +67,11 @@ test.describe('Alternate PDFs', () => {
     const first = join(dir, 'a', 'dup.pdf')
     const second = join(dir, 'b', 'dup.pdf')
     const third = join(dir, 'c', 'dup.pdf')
-    await writePdf(first, textA)
-    await writePdf(second, textB)
+
+    // Same filename and byte size, different content.
+    await writePdf(first, 1, 'A'.repeat(100))
+    await writePdf(second, 1, 'B'.repeat(100))
+    // Third is byte-identical to the first → genuine duplicate.
     const firstBytes = await readFile(first)
     await writeFile(third, firstBytes)
 
@@ -87,12 +90,12 @@ test.describe('Alternate PDFs', () => {
     await expect(main.getByText(/skipped \d+ file/i)).toBeVisible({ timeout: 30000 })
     await expect(main.getByText(/files selected/i)).toBeVisible({ timeout: 30000 })
 
-    // All three incoming files must be accounted for: accepted + skipped.
+    // Exactly two accepted (different content) and exactly one skipped (identical).
     const accepted = Number((await main.getByText(/files selected/i).textContent()).match(/\d+/)?.[0] ?? '0')
     const skipped = Number((await main.getByText(/skipped \d+ file/i).textContent()).match(/\d+/)?.[0] ?? '0')
+    expect(accepted).toBe(2)
+    expect(skipped).toBe(1)
     expect(accepted + skipped).toBe(3)
-    expect(accepted).toBeGreaterThanOrEqual(1)
-    expect(skipped).toBeGreaterThanOrEqual(1)
 
     expect(externalRequests).toEqual([])
   })

@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { dedupeFiles, skippedNotice } from './dedupeFiles.js'
 
 function file(name, content = 'x', type = 'application/octet-stream') {
@@ -115,15 +115,44 @@ describe('dedupeFiles', () => {
     expect(unique[0].name).toBe('b.pdf')
   })
 
-  it('reuses cached hashes across calls', async () => {
-    const f = file('cached.pdf', 'payload')
-    const dup = file('cached.pdf', 'payload')
-    // first call accepts f
-    const r1 = await dedupeFiles([], [f])
+  it('reuses the cached hash for the same File object across calls', async () => {
+    const digestSpy = vi.spyOn(crypto.subtle, 'digest')
+
+    // Two same-name/same-size files with different content force hashing both.
+    const [a, b] = collidingPair('cached.pdf', 'aaa', 'bbb')
+    expect(a.size).toBe(b.size)
+
+    // First call: b collides with existing a → hash a and b, populate cache.
+    const r1 = await dedupeFiles([a], [b])
     expect(r1.unique).toHaveLength(1)
-    // second call with a same-named/same-sized identical file detects duplicate via cache
-    const r2 = await dedupeFiles([f], [dup])
+    expect(r1.skipped).toBe(0)
+
+    const callsAfterFirst = digestSpy.mock.calls.length
+
+    // Second call: c is identical to a and collides with it. Only c is hashed;
+    // a is served from the WeakMap cache (no extra digest call).
+    const c = file('cached.pdf', 'aaa')
+    expect(c.size).toBe(a.size)
+    const r2 = await dedupeFiles([a], [c])
     expect(r2.skipped).toBe(1)
+
+    expect(digestSpy.mock.calls.length).toBe(callsAfterFirst + 1)
+    digestSpy.mockRestore()
+  })
+
+  it('re-evaluates against the latest list when membership changed while hashing', async () => {
+    const existing = [file('a.pdf', 'same')]
+    const incoming = [file('a.pdf', 'same')]
+
+    // Against the stale list, the incoming file is a duplicate.
+    const stale = await dedupeFiles(existing, incoming)
+    expect(stale.skipped).toBe(1)
+
+    // The latest list no longer contains the existing file, so the same
+    // incoming file is accepted when re-evaluated against it.
+    const latest = await dedupeFiles([], incoming)
+    expect(latest.skipped).toBe(0)
+    expect(latest.unique).toHaveLength(1)
   })
 
   it('throws when Web Crypto is unavailable', async () => {
