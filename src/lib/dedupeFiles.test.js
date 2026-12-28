@@ -140,19 +140,54 @@ describe('dedupeFiles', () => {
     digestSpy.mockRestore()
   })
 
-  it('re-evaluates against the latest list when membership changed while hashing', async () => {
-    const existing = [file('a.pdf', 'same')]
-    const incoming = [file('a.pdf', 'same')]
+  it('re-evaluates against the latest list when membership changes while hashing is pending', async () => {
+    const originalDigest = crypto.subtle.digest.bind(crypto.subtle)
+    let resolveDigest
+    const digestDeferred = new Promise((resolve) => {
+      resolveDigest = resolve
+    })
+    const digestSpy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (algorithm, data) => {
+      await digestDeferred
+      return originalDigest(algorithm, data)
+    })
 
-    // Against the stale list, the incoming file is a duplicate.
-    const stale = await dedupeFiles(existing, incoming)
-    expect(stale.skipped).toBe(1)
+    try {
+      // Same filename and size, identical content -> a collision that forces
+      // content hashing of both the existing file and the incoming file.
+      const existing = [file('a.pdf', 'same-content')]
+      const incoming = [file('a.pdf', 'same-content')]
 
-    // The latest list no longer contains the existing file, so the same
-    // incoming file is accepted when re-evaluated against it.
-    const latest = await dedupeFiles([], incoming)
-    expect(latest.skipped).toBe(0)
-    expect(latest.unique).toHaveLength(1)
+      const promise = dedupeFiles(existing, incoming)
+
+      // Hashing is deferred, so the promise must still be pending while the
+      // digest is outstanding (proving inputs were snapshotted at call time).
+      let settled = false
+      promise.then(
+        () => {
+          settled = true
+        },
+        () => {
+          settled = true
+        },
+      )
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      expect(settled).toBe(false)
+
+      // Simulate the file list changing while hashing is in flight: the
+      // existing file is removed, so the latest list no longer collides with
+      // the incoming file. Re-evaluating against the latest list must accept it.
+      resolveDigest()
+      const staleResult = await promise
+      expect(staleResult.skipped).toBe(1)
+      expect(staleResult.unique).toHaveLength(0)
+
+      const latestResult = await dedupeFiles([], incoming)
+      expect(latestResult.skipped).toBe(0)
+      expect(latestResult.unique).toHaveLength(1)
+      expect(latestResult.unique[0].name).toBe('a.pdf')
+    } finally {
+      digestSpy.mockRestore()
+    }
   })
 
   it('throws when Web Crypto is unavailable', async () => {

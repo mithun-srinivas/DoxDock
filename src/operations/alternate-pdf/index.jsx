@@ -32,43 +32,49 @@ export default function AlternatePdf() {
       const pdfs = (incoming || []).filter(isPdf)
       if (pdfs.length === 0) return
 
-      const startRevision = revisionRef.current
-      queueRef.current = queueRef.current
-        .then(async () => {
-          // Read the latest list right before hashing so dedupe decisions use
-          // current membership, not a snapshot taken when the picker fired.
+      queueRef.current = queueRef.current.then(async () => {
+        // Bounded retry loop so a rapidly changing file list cannot spin forever.
+        const MAX_ATTEMPTS = 10
+        let attempts = 0
+        let result
+
+        while (attempts < MAX_ATTEMPTS) {
+          attempts += 1
+          // Snapshot the revision immediately before each dedupe attempt so we
+          // can detect whether the list changed while hashing was in flight.
+          const startRevision = revisionRef.current
           const currentFiles = [...filesRef.current]
-          let result
           try {
             result = await dedupeFiles(currentFiles, pdfs)
           } catch (err) {
-            if (revisionRef.current !== startRevision) return
+            // If the list changed during the failed attempt, retry against the
+            // latest list; otherwise surface the hashing error to the user.
+            if (revisionRef.current !== startRevision) continue
             setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
             return
           }
+          // Revision unchanged during hashing -> safe to apply this result.
+          if (revisionRef.current === startRevision) break
+          // Otherwise retry from the latest file list.
+        }
 
-          // If the list changed while hashing, re-evaluate against the latest
-          // membership so removals/additions are not ignored or stale-applied.
-          if (revisionRef.current !== startRevision) {
-            result = await dedupeFiles([...filesRef.current], pdfs)
-          }
-          if (revisionRef.current !== startRevision) return
+        if (attempts >= MAX_ATTEMPTS) {
+          setAddError(
+            'Could not add the selected PDFs because the file list kept changing. Please try again.',
+          )
+          return
+        }
 
-          const { unique, skipped } = result
-          setAddError('')
-          setNotice(skipped > 0 ? skippedNotice(skipped) : '')
-          if (unique.length === 0) return
-          setFiles((prev) => {
-            const next = [...prev, ...unique]
-            filesRef.current = next
-            return next
-          })
-          reset()
-        })
-        .catch((err) => {
-          if (revisionRef.current !== startRevision) return
-          setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
-        })
+        const { unique, skipped } = result
+        setAddError('')
+        setNotice(skipped > 0 ? skippedNotice(skipped) : '')
+        if (unique.length === 0) return
+        const next = [...filesRef.current, ...unique]
+        filesRef.current = next
+        revisionRef.current += 1
+        setFiles(next)
+        reset()
+      })
     },
     [reset],
   )
