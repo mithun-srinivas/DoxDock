@@ -136,7 +136,7 @@ function BookmarkItem({
             aria-label="Delete bookmark"
             title="Delete bookmark"
           >
-            <Icon name="trash-2" className="h-4 w-4" />
+            <Icon name="trash" className="h-4 w-4" />
           </button>
         </div>
       </div>
