@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { dedupeFiles, skippedNotice } from './dedupeFiles.js'
+import { dedupeFiles, dedupeWithRetry, skippedNotice } from './dedupeFiles.js'
 
 function file(name, content = 'x', type = 'application/octet-stream') {
   return new File([content], name, { type })
@@ -140,54 +140,47 @@ describe('dedupeFiles', () => {
     digestSpy.mockRestore()
   })
 
-  it('re-evaluates against the latest list when membership changes while hashing is pending', async () => {
-    const originalDigest = crypto.subtle.digest.bind(crypto.subtle)
-    let resolveDigest
-    const digestDeferred = new Promise((resolve) => {
-      resolveDigest = resolve
+  it('retries against the latest file list when revision changes during hashing', async () => {
+    const deferred = {}
+    const deferredPromise = new Promise((resolve) => {
+      deferred.resolve = resolve
     })
-    const digestSpy = vi.spyOn(crypto.subtle, 'digest').mockImplementation(async (algorithm, data) => {
-      await digestDeferred
-      return originalDigest(algorithm, data)
+    let callCount = 0
+    const dedupeSpy = vi.fn(async (existing, incoming) => {
+      callCount += 1
+      await deferredPromise
+      const collides = existing.some((f) => f.name === incoming[0]?.name && f.size === incoming[0]?.size)
+      return collides ? { unique: [], skipped: 1 } : { unique: [...incoming], skipped: 0 }
     })
 
-    try {
-      // Same filename and size, identical content -> a collision that forces
-      // content hashing of both the existing file and the incoming file.
-      const existing = [file('a.pdf', 'same-content')]
-      const incoming = [file('a.pdf', 'same-content')]
+    let revision = 0
+    const files = [file('a.pdf', 'same')]
+    const incoming = [file('a.pdf', 'same')]
 
-      const promise = dedupeFiles(existing, incoming)
+    const promise = dedupeWithRetry({
+      getFiles: () => files,
+      getRevision: () => revision,
+      incoming,
+      dedupe: dedupeSpy,
+    })
 
-      // Hashing is deferred, so the promise must still be pending while the
-      // digest is outstanding (proving inputs were snapshotted at call time).
-      let settled = false
-      promise.then(
-        () => {
-          settled = true
-        },
-        () => {
-          settled = true
-        },
-      )
-      await new Promise((resolve) => setTimeout(resolve, 5))
-      expect(settled).toBe(false)
+    // Hashing is deferred, so the retry loop must still be in flight.
+    await new Promise((resolve) => setTimeout(resolve, 5))
 
-      // Simulate the file list changing while hashing is in flight: the
-      // existing file is removed, so the latest list no longer collides with
-      // the incoming file. Re-evaluating against the latest list must accept it.
-      resolveDigest()
-      const staleResult = await promise
-      expect(staleResult.skipped).toBe(1)
-      expect(staleResult.unique).toHaveLength(0)
+    // Simulate the file list changing while hashing is in flight: remove the
+    // colliding existing file, bumping the revision. The retry must re-run
+    // dedupe against the empty latest list and accept the incoming file.
+    revision += 1
+    files.length = 0
 
-      const latestResult = await dedupeFiles([], incoming)
-      expect(latestResult.skipped).toBe(0)
-      expect(latestResult.unique).toHaveLength(1)
-      expect(latestResult.unique[0].name).toBe('a.pdf')
-    } finally {
-      digestSpy.mockRestore()
-    }
+    deferred.resolve()
+
+    const result = await promise
+    expect(result.skipped).toBe(0)
+    expect(result.unique).toHaveLength(1)
+    expect(result.unique[0].name).toBe('a.pdf')
+    // The stale first attempt ran, then a retry ran against the latest list.
+    expect(callCount).toBeGreaterThanOrEqual(2)
   })
 
   it('throws when Web Crypto is unavailable', async () => {

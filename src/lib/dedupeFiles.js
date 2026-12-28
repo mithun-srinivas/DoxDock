@@ -103,6 +103,61 @@ export async function dedupeFiles(existing, incoming) {
   return { unique, skipped }
 }
 
+/**
+ * Run content deduplication with revision-change retry logic.
+ *
+ * Repeatedly snapshots `getRevision()` immediately before each dedupe attempt,
+ * reads the latest files via `getFiles()`, and runs `dedupeFiles` against them.
+ * If the revision changed while hashing was in flight, the attempt is discarded
+ * and retried against the freshest list. A result is only accepted when the
+ * revision is unchanged for the whole duration of a single attempt.
+ *
+ * Returns the dedupe result once a stable attempt completes. Throws if
+ * `maxAttempts` are exhausted without a stable result (so callers can surface a
+ * user-facing error instead of silently dropping incoming files).
+ *
+ * @param {Object} options
+ * @param {() => File[]} options.getFiles - latest file list
+ * @param {() => number} options.getRevision - current file-list revision
+ * @param {File[]} options.incoming - newly selected files to deduplicate
+ * @param {(existing: File[], incoming: File[]) => Promise<{ unique: File[], skipped: number }>} [options.dedupe]
+ *   dedupe function to invoke (defaults to the module's dedupeFiles)
+ * @param {number} [options.maxAttempts=10] - max attempts before giving up
+ * @returns {Promise<{ unique: File[], skipped: number }>}
+ */
+export async function dedupeWithRetry({
+  getFiles,
+  getRevision,
+  incoming,
+  dedupe = dedupeFiles,
+  maxAttempts = 10,
+}) {
+  let attempts = 0
+  let result
+  let stable = false
+
+  while (attempts < maxAttempts && !stable) {
+    attempts += 1
+    const startRevision = getRevision()
+    const currentFiles = [...getFiles()]
+    try {
+      result = await dedupe(currentFiles, incoming)
+    } catch (err) {
+      // List changed during a failed attempt: retry from the latest list.
+      // Otherwise surface the hashing error.
+      if (getRevision() !== startRevision) continue
+      throw err
+    }
+    stable = getRevision() === startRevision
+  }
+
+  if (!stable) {
+    throw new Error('Could not add the selected PDFs because the file list kept changing. Please try again.')
+  }
+
+  return result
+}
+
 /** "Skipped N file(s) already added", or '' when nothing was skipped. */
 export function skippedNotice(skipped) {
   if (skipped < 1) return ''

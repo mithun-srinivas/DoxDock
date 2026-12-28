@@ -6,7 +6,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
-import { dedupeFiles, skippedNotice } from '../../lib/dedupeFiles.js'
+import { dedupeWithRetry, skippedNotice } from '../../lib/dedupeFiles.js'
 import { alternatePdfs } from './helpers.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 const isPdf = (file) => /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)
@@ -33,35 +33,15 @@ export default function AlternatePdf() {
       if (pdfs.length === 0) return
 
       queueRef.current = queueRef.current.then(async () => {
-        // Bounded retry loop so a rapidly changing file list cannot spin forever.
-        const MAX_ATTEMPTS = 10
-        let attempts = 0
         let result
-
-        while (attempts < MAX_ATTEMPTS) {
-          attempts += 1
-          // Snapshot the revision immediately before each dedupe attempt so we
-          // can detect whether the list changed while hashing was in flight.
-          const startRevision = revisionRef.current
-          const currentFiles = [...filesRef.current]
-          try {
-            result = await dedupeFiles(currentFiles, pdfs)
-          } catch (err) {
-            // If the list changed during the failed attempt, retry against the
-            // latest list; otherwise surface the hashing error to the user.
-            if (revisionRef.current !== startRevision) continue
-            setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
-            return
-          }
-          // Revision unchanged during hashing -> safe to apply this result.
-          if (revisionRef.current === startRevision) break
-          // Otherwise retry from the latest file list.
-        }
-
-        if (attempts >= MAX_ATTEMPTS) {
-          setAddError(
-            'Could not add the selected PDFs because the file list kept changing. Please try again.',
-          )
+        try {
+          result = await dedupeWithRetry({
+            getFiles: () => filesRef.current,
+            getRevision: () => revisionRef.current,
+            incoming: pdfs,
+          })
+        } catch (err) {
+          setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
           return
         }
 
