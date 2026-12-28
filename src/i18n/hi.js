@@ -198,4 +198,8 @@ export default {
   'barcode-generator.description': 'Code 128 और EAN-13 बारकोड बनाएं और SVG या PNG में डाउनलोड करें।',
   'social-resizer.name': 'सोशल मीडिया इमेज रिसाइज़र',
   'social-resizer.description': 'लोकप्रिय सोशल मीडिया आकारों में इमेज का आकार बदलें।',
+  'make-pdf-fillable.name': 'PDF को भरने योग्य बनाएँ',
+  'make-pdf-fillable.description': 'किसी भी PDF में टेक्स्ट, चेकबॉक्स, रेडियो, ड्रॉपडाउन और हस्ताक्षर फ़ील्ड जोड़ें।',
+  'make-pdf-fillable.notes':
+    'यह वास्तविक AcroForm फ़ील्ड जोड़ता है जो Acrobat, Preview, Chrome और PDF फ़ॉर्म भरें टूल में काम करते हैं। हस्ताक्षर फ़ील्ड इंटरैक्टिव प्लेसहोल्डर होते हैं जिन पर PDF रीडर हस्ताक्षर करते हैं। एन्क्रिप्टेड PDF समर्थित नहीं हैं। सहेजे गए लेआउट टेम्पलेट स्थानीय JSON फ़ाइलें होती हैं — कोई PDF सामग्री सहेजी नहीं जाती।',
 }
