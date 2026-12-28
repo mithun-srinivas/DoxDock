@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useCallback, useEffect } from 'react'
 import Dropzone from '../../components/Dropzone.jsx'
 import FileList from '../../components/FileList.jsx'
 import Progress from '../../components/Progress.jsx'
@@ -14,31 +14,78 @@ const isPdf = (file) => /pdf$/i.test(file.type) || /\.pdf$/i.test(file.name)
 export default function AlternatePdf() {
   const [files, setFiles] = useState([])
   const [notice, setNotice] = useState('')
+  const [addError, setAddError] = useState('')
   const [reverseSecond, setReverseSecond] = useState(false)
   const { running, progress, error, result, run, reset } = useJob()
   const { trackFiles } = useRecentFiles()
-  const add = (incoming) => {
-    const pdfs = incoming.filter(isPdf)
-    const { unique, skipped } = dedupeFiles(files, pdfs)
-    setNotice(skippedNotice(skipped))
-    if (unique.length === 0) return
-    setFiles((prev) => [...prev, ...unique])
-    reset()
-  }
+
+  const filesRef = useRef(files)
+  useEffect(() => {
+    filesRef.current = files
+  }, [files])
+
+  const generationRef = useRef(0)
+  const queueRef = useRef(Promise.resolve())
+
+  const add = useCallback(
+    (incoming) => {
+      const pdfs = (incoming || []).filter(isPdf)
+      if (pdfs.length === 0) return
+
+      const gen = generationRef.current
+      queueRef.current = queueRef.current
+        .then(async () => {
+          if (gen !== generationRef.current) return
+          const currentFiles = filesRef.current
+          try {
+            const { unique, skipped } = await dedupeFiles(currentFiles, pdfs)
+            if (gen !== generationRef.current) return
+            setAddError('')
+            if (skipped > 0) setNotice(skippedNotice(skipped))
+            if (unique.length === 0) return
+            const next = [...filesRef.current, ...unique]
+            setFiles(next)
+            filesRef.current = next
+            reset()
+          } catch (err) {
+            if (gen !== generationRef.current) return
+            setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
+          }
+        })
+        .catch((err) => {
+          if (gen !== generationRef.current) return
+          setAddError(err?.message || 'Could not check the selected PDFs for duplicates.')
+        })
+    },
+    [reset],
+  )
 
   const move = (from, to) => {
     setFiles((prev) => {
       const next = [...prev]
       const [item] = next.splice(from, 1)
       next.splice(to, 0, item)
+      filesRef.current = next
       return next
     })
     reset()
   }
 
   const clear = () => {
+    generationRef.current += 1
     setFiles([])
+    filesRef.current = []
     setNotice('')
+    setAddError('')
+    reset()
+  }
+
+  const removeAt = (i) => {
+    setFiles((prev) => {
+      const next = prev.filter((_, idx) => idx !== i)
+      filesRef.current = next
+      return next
+    })
     reset()
   }
 
@@ -66,15 +113,7 @@ export default function AlternatePdf() {
 
       {files.length > 0 && (
         <>
-          <FileList
-            files={files}
-            onMove={move}
-            onRemove={(i) => {
-              setFiles((prev) => prev.filter((_, idx) => idx !== i))
-              reset()
-            }}
-            onClear={clear}
-          />
+          <FileList files={files} onMove={move} onRemove={removeAt} onClear={clear} />
 
           {files.length >= 2 && (
             <div className="card p-4">
@@ -112,6 +151,11 @@ export default function AlternatePdf() {
       )}
 
       {notice && <Note type="warning">{notice}</Note>}
+      {addError && (
+        <Note type="error" title="Could not add PDFs">
+          {addError}
+        </Note>
+      )}
       {running && progress && <Progress value={progress.value} message={progress.message} />}
       {error && (
         <Note type="error" title="Alternate failed">
