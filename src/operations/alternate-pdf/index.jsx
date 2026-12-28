@@ -41,7 +41,7 @@ export default function AlternatePdf() {
             const { unique, skipped } = await dedupeFiles(currentFiles, pdfs)
             if (gen !== generationRef.current) return
             setAddError('')
-            if (skipped > 0) setNotice(skippedNotice(skipped))
+            setNotice(skipped > 0 ? skippedNotice(skipped) : '')
             if (unique.length === 0) return
             const next = [...filesRef.current, ...unique]
             setFiles(next)

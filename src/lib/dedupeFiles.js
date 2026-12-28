@@ -15,13 +15,13 @@ async function sha256Hex(file) {
   try {
     buffer = await file.arrayBuffer()
   } catch (err) {
-    throw new Error(`Could not read "${file.name}" for duplicate detection.`)
+    throw new Error(`Could not read "${file.name}" for duplicate detection.`, { cause: err })
   }
   let digest
   try {
     digest = await crypto.subtle.digest('SHA-256', buffer)
   } catch (err) {
-    throw new Error(`Could not hash "${file.name}" for duplicate detection.`)
+    throw new Error(`Could not hash "${file.name}" for duplicate detection.`, { cause: err })
   }
   const hex = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
   hashCache.set(file, hex)
