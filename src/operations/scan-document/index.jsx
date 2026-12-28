@@ -285,7 +285,7 @@ export default function ScanDocument() {
               onClick={startCamera}
               className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
-              <Icon name="Camera" size={18} />
+              <Icon name="camera" className="h-[18px] w-[18px]" />
               Start Camera
             </button>
           ) : (
@@ -317,7 +317,7 @@ export default function ScanDocument() {
               disabled={processing || !videoReady}
               className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Icon name="ScanLine" size={20} />
+              <Icon name="scanLine" className="h-5 w-5" />
 
               {videoReady ? 'Capture Page' : 'Starting Camera...'}
             </button>
@@ -432,7 +432,7 @@ export default function ScanDocument() {
             disabled={running || processing || !pages.length}
             className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 font-medium text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            <Icon name="FileText" size={20} />
+            <Icon name="fileText" className="h-5 w-5" />
 
             {running ? 'Creating PDF...' : 'Export PDF'}
           </button>

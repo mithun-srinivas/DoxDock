@@ -258,7 +258,8 @@ export default function Home({
                             title={t('recentFiles.remove', 'Remove')}
                             className="rounded-lg p-2 text-slate-500 transition-colors hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/30 dark:hover:text-red-400"
                           >
-                            <Icon name="trash2" className="h-4 w-4" />
+                            <Icon name="trash" className="h-4 w-4" />
+                          
                           </button>
                         </div>
                       </div>
@@ -272,7 +273,7 @@ export default function Home({
                     onClick={clearHistory}
                     className="btn-ghost text-sm text-red-600 hover:text-red-700 dark:text-red-400"
                   >
-                    <Icon name="trash2" className="h-4 w-4" />
+                    <Icon name="trash" className="h-4 w-4" />
                     {t('recentFiles.clear', 'Clear history')}
                   </button>
                 </div>

@@ -33,7 +33,7 @@ export default function GrayscalePdf() {
             {file && (
                 <>
                     <div className="card flex items-center gap-3 p-3">
-                        <Icon name="file" className="h-5 w-5 text-brand-600" />
+                        <Icon name="fileText" className="h-5 w-5 text-brand-600" />
                         <span className="min-w-0 flex-1 truncate text-sm font-medium">{file.name}</span>
                         <span className="text-xs text-slate-400">{formatBytes(file.size)}</span>
                     </div>
