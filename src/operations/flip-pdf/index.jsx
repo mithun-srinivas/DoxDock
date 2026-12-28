@@ -5,6 +5,7 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { flipPdf } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
@@ -13,19 +14,25 @@ export default function FlipPdf() {
   const [file, setFile] = useState(null)
   const [mode, setMode] = useState('horizontal')
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
 
   const pick = (files) => {
     setFile(files[0])
     reset()
   }
-  const go = () =>
-    run((p) =>
+  const go = async () => {
+    const output = await run((p) =>
       flipPdf(file, { mode }, p).then((blob) => ({
         blob,
         filename: `${baseName(file.name)}-flipped.pdf`,
       })),
     )
+
+    if (output) {
+      await trackFiles([file], 'flip-pdf')
+    }
+  }
 
   return (
     <div className="space-y-6">

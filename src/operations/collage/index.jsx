@@ -5,9 +5,12 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import ImageResult from '../../components/ImageResult.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes } from '../../lib/format.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { createCollage } from './helpers.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
 
 const LAYOUTS = [
   { value: 'grid', label: 'Grid' },
@@ -16,14 +19,23 @@ const LAYOUTS = [
 ]
 
 const MAX_SPACING = 100
+const DEFAULT_SETTINGS = { layout: 'grid', spacing: 12, background: '#ffffff' }
+const SETTING_VALIDATORS = {
+  layout: (value) => LAYOUTS.some((option) => option.value === value),
+  spacing: (value) => Number.isInteger(Number(value)) && Number(value) >= 0 && Number(value) <= MAX_SPACING,
+  background: (value) => typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value),
+}
 
 export default function Collage() {
   const [files, setFiles] = useState([])
-  const [layout, setLayout] = useState('grid')
-  const [spacing, setSpacing] = useState(12)
-  const [background, setBackground] = useState('#ffffff')
+  const [settings, updateSettings, resetSettings] = useOperationSettings('collage', DEFAULT_SETTINGS, SETTING_VALIDATORS)
+  const { layout, spacing, background } = settings
+  const setLayout = (layout) => updateSettings({ layout })
+  const setSpacing = (spacing) => updateSettings({ spacing })
+  const setBackground = (background) => updateSettings({ background })
 
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
     const pick = (chosen) => {
     setFiles((current) => {
@@ -51,10 +63,10 @@ export default function Collage() {
     reset()
   }
 
-  const go = () => {
+  const go = async () => {
     if (files.length < 2) return
 
-    run((onProgress) =>
+    const output = await run((onProgress) =>
       createCollage(
         files,
         {
@@ -65,6 +77,10 @@ export default function Collage() {
         onProgress,
       ),
     )
+
+    if (output) {
+      await trackFiles(files, 'collage')
+    }
   }
 
   return (
@@ -197,6 +213,7 @@ export default function Collage() {
                 </span>
               </div>
             </label>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
 
           {files.length < 2 && (

@@ -4,18 +4,26 @@ import Progress from '../../components/Progress.jsx'
 import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { formatBytes, baseName } from '../../lib/format.js'
 import { downloadText } from '../../lib/download.js'
 import { extractText } from './helpers.js'
 import { usePdfPageCount } from '../../hooks/usePdfPageCount.js'
+import { useOperationSettings } from '../../hooks/useOperationSettings.js'
+import OperationSettingsReset from '../../components/OperationSettingsReset.jsx'
+
+const SETTING_VALIDATORS = { format: (value) => ['text', 'markdown'].includes(value) }
 
 export default function ExtractText({ defaultFormat = 'text' }) {
   const [file, setFile] = useState(null)
-  const [format, setFormat] = useState(defaultFormat)
+  const [settings, updateSettings, resetSettings] = useOperationSettings(`extract-text-${defaultFormat}`, { format: defaultFormat }, SETTING_VALIDATORS)
+  const { format } = settings
+  const setFormat = (format) => updateSettings({ format })
   const [copyStatus, setCopyStatus] = useState('')
   const markdown = format === 'markdown'
   const preview = markdown ? 'Markdown' : 'Plain text'
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
   const { pageCount } = usePdfPageCount(file)
   const wordCount = result?.text.match(/[\p{L}\p{N}]\S*/gu)?.length ?? 0
   const charCount = result?.text?.length ?? 0
@@ -25,9 +33,13 @@ export default function ExtractText({ defaultFormat = 'text' }) {
     setCopyStatus('')
     reset()
   }
-  function go(nextFormat) {
+  const go = async (nextFormat) => {
     setCopyStatus('')
-    run((p) => extractText(file, { format: nextFormat }, p))
+    const output = await run((p) => extractText(file, { format: nextFormat }, p))
+
+    if (output) {
+      await trackFiles([file], 'extract-text')
+    }
   }
 
   const copy = async () => {
@@ -80,6 +92,7 @@ export default function ExtractText({ defaultFormat = 'text' }) {
               <Icon name="fileText" className="h-4 w-4" />
               {markdown ? 'Convert to Markdown' : 'Extract text'}
             </button>
+            <OperationSettingsReset onReset={resetSettings} />
           </div>
         </>
       )}

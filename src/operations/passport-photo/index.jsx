@@ -6,9 +6,11 @@ import { useJob } from '../../hooks/useJob.js'
 import { decode, IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
 import { downloadBlob } from '../../lib/download.js'
 import { presets, photoSize, sheetLayout, printSheet, encodePhoto } from './helpers.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 export default function PassportPhoto() {
   const { run, result, error, running } = useJob()
+
   const pick = ([file]) => run(async () => ({ file, image: await decode(file) }))
   useEffect(() => () => result?.image.close?.(), [result])
   return (
@@ -47,6 +49,7 @@ function Editor({ file, image }) {
   const count = copies === '' ? capacity : Number(copies)
   const source = background ? mask.result : image
   const busy = mask.running || output.running
+  const { trackFiles } = useRecentFiles()
 
   useEffect(() => () => mask.result?.close?.(), [mask.result])
 
@@ -74,13 +77,20 @@ function Editor({ file, image }) {
     ctx.drawImage(source, (w - dw) / 2 + (x * dw) / 100, (h - dh) / 2 + (y * dh) / 100, dw, dh)
   }, [source, background, size?.width, size?.height, x, y, zoom])
 
-  function save(sheet) {
-    output.run(async () => {
+  async function save(sheet) {
+    const saved = await output.run(async () => {
       const target = sheet ? printSheet(canvas.current, dpi, count) : canvas.current
-      downloadBlob(await encodePhoto(target, dpi), sheet ? 'passport-4x6.jpg' : 'passport-photo.jpg')
-    })
-  }
+      const blob = await encodePhoto(target, dpi)
 
+      downloadBlob(blob, sheet ? 'passport-4x6.jpg' : 'passport-photo.jpg')
+
+      return true
+    })
+
+    if (saved) {
+      await trackFiles([file], 'passport-photo')
+    }
+  }
   return (
     <div className="space-y-4">
       <div className="card grid items-center gap-6 p-5 md:grid-cols-2">

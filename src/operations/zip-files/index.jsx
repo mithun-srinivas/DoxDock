@@ -6,24 +6,33 @@ import Note from '../../components/Note.jsx'
 import Icon from '../../components/Icon.jsx'
 import DownloadButton from '../../components/DownloadButton.jsx'
 import { useJob } from '../../hooks/useJob.js'
+import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { zipFiles } from './helpers.js'
 
 export default function ZipFiles() {
   const [files, setFiles] = useState([])
   const { running, progress, error, result, run, reset } = useJob()
+  const { trackFiles } = useRecentFiles()
 
   const add = (incoming) => {
     setFiles((prev) => [...prev, ...incoming])
     reset()
   }
 
-const create = () =>
-  run((onProgress) =>
-    zipFiles(files, onProgress).then((blob) => ({
-      blob,
-      filename: 'archive.zip',
-    })),
-  )
+  const create = async () => {
+    if (files.length < 2) return
+
+    const output = await run((onProgress) =>
+      zipFiles(files, onProgress).then((blob) => ({
+        blob,
+        filename: 'archive.zip',
+      })),
+    )
+
+    if (output) {
+      await trackFiles(files, 'zip-files')
+    }
+  }
 
   return (
   <div className="space-y-6">
