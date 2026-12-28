@@ -113,6 +113,8 @@ export default {
   'greyscale-image.description': 'तस्वीर को धूसर रंगों में बदलकर डाउनलोड करें।',
   'html-to-pdf.name': 'HTML से PDF',
   'html-to-pdf.description': 'HTML सामग्री को PDF में बदलें।',
+  'create-pdf.name': 'रिच टेक्स्ट से PDF',
+  'create-pdf.description': 'रिच टेक्स्ट एडिटर का उपयोग करके PDF दस्तावेज़ बनाएँ।',
   'image-annotator.name': 'तस्वीर पर निशान लगाएँ',
   'image-annotator.description': 'तस्वीर पर पेन, आकार, तीर, टेक्स्ट और हाइलाइट जोड़ें।',
   'image-ocr.name': 'तस्वीर से टेक्स्ट पढ़ें',

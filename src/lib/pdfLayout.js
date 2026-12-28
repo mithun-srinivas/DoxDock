@@ -3,15 +3,11 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 // Flowed-text PDF renderer built on pdf-lib's standard fonts. Turns a simple
 // block model into a paginated PDF. This is intentionally an APPROXIMATE layout
 // engine — it handles headings, paragraphs, bold/italic/inline-code runs, lists,
-// blockquotes, code blocks, and horizontal rules. It does NOT do tables, floats,
-// images, or complex CSS. Operations that use it label their output accordingly.
+// blockquotes, code blocks, horizontal rules, and embedded PNG/JPEG images.
+// It does NOT reproduce complex CSS, floats, or precise browser layout.
 //
 // Block model:
-//   { type: 'heading', level: 1..6, runs }
-//   { type: 'paragraph', runs }
-//   { type: 'listitem', ordered: bool, index: n, depth: 0.., runs }
-//   { type: 'blockquote', runs }
-//   { type: 'code', text }        // preformatted block
+//   { type: 'image', dataUrl, alt }
 //   { type: 'hr' }
 // run = { text, bold?, italic?, code? }
 
@@ -22,6 +18,36 @@ export const PAGE_SIZES = {
 }
 
 const HEADING_SCALE = { 1: 1.9, 2: 1.55, 3: 1.3, 4: 1.15, 5: 1.05, 6: 1 }
+async function embedDataImage(doc, dataUrl) {
+  if (typeof dataUrl !== 'string' || dataUrl.length > 7_000_000) {
+    throw new Error('Image is too large or invalid.')
+  }
+
+  const match = dataUrl.match(
+    /^data:image\/(png|jpeg);base64,([a-z0-9+/]+=*)$/i,
+  )
+
+  if (!match) {
+    throw new Error('Unsupported embedded image format.')
+  }
+
+  const binary = atob(match[2])
+
+  if (binary.length > 5 * 1024 * 1024) {
+    throw new Error('Image must be smaller than 5 MB.')
+  }
+
+  const bytes = Uint8Array.from(
+    binary,
+    (character) => character.charCodeAt(0),
+  )
+
+  if (match[1].toLowerCase() === 'png') {
+    return doc.embedPng(bytes)
+  }
+
+  return doc.embedJpg(bytes)
+}
 
 export async function renderBlocksToPdf(blocks, opts = {}) {
   const {
@@ -124,6 +150,41 @@ export async function renderBlocksToPdf(blocks, opts = {}) {
   }
 
   for (const block of blocks) {
+    if (block.type === 'image') {
+      const image = await embedDataImage(
+        doc,
+        block.dataUrl,
+      )
+
+      const maxWidth = contentW
+      const maxHeight = ph - margin * 2 - 24
+
+      const scale = Math.min(
+        1,
+        maxWidth / image.width,
+        maxHeight / image.height,
+      )
+
+      const width = image.width * scale
+      const height = image.height * scale
+
+      ensureSpace(height + 24)
+
+      y -= 12
+      y -= height
+
+      page.drawImage(image, {
+        x: margin + (contentW - width) / 2,
+        y,
+        width,
+        height,
+      })
+
+      y -= 12
+
+      continue
+    }
+
     if (block.type === 'hr') {
       ensureSpace(16)
       y -= 8
@@ -213,7 +274,6 @@ export async function renderBlocksToPdf(blocks, opts = {}) {
       const size = fontSize
       const indent = 16
       const lines = layout(block.runs, size, contentW - indent, false, rgb(0.35, 0.38, 0.45))
-      const lh = size * lineHeight
       const startY = y
       drawLines(lines, size, margin + indent, rgb(0.35, 0.38, 0.45))
       page.drawRectangle({
