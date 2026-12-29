@@ -1,4 +1,5 @@
-import { PDFDocument, StandardFonts, degrees, rgb } from 'pdf-lib'
+import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { visiblePage } from '../../lib/visiblePage.js'
 
 export function hexToRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '')
@@ -27,7 +28,7 @@ export async function addWatermark(file, opts, onProgress) {
   for (let i = 0; i < pages.length; i++) {
     onProgress?.(i / pages.length, `Stamping page ${i + 1}…`)
     const page = pages[i]
-    const { width, height } = page.getSize()
+    const { width, height, at } = visiblePage(page)
     const textW = font.widthOfTextAtSize(text, fontSize)
 
     if (layout === 'center') {
@@ -35,13 +36,13 @@ export async function addWatermark(file, opts, onProgress) {
       const rad = (angle * Math.PI) / 180
       const cx = width / 2 - (textW / 2) * Math.cos(rad)
       const cy = height / 2 - (textW / 2) * Math.sin(rad)
-      page.drawText(text, { x: cx, y: cy, size: fontSize, font, color: col, opacity, rotate: degrees(angle) })
+      page.drawText(text, { ...at(cx, cy, angle), size: fontSize, font, color: col, opacity })
     } else {
       const stepX = Math.max(textW + 60, 160)
       const stepY = Math.max(fontSize * 3, 120)
       for (let y = -stepY; y < height + stepY; y += stepY) {
         for (let x = -stepX; x < width + stepX; x += stepX) {
-          page.drawText(text, { x, y, size: fontSize, font, color: col, opacity, rotate: degrees(angle) })
+          page.drawText(text, { ...at(x, y, angle), size: fontSize, font, color: col, opacity })
         }
       }
     }

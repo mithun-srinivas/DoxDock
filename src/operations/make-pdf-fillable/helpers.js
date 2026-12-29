@@ -1,4 +1,5 @@
 import { PDFDocument, PDFName, PDFString, PDFArray, StandardFonts, rgb } from 'pdf-lib'
+import { normalizeRotation, viewportPointToPdfUser } from '../../lib/visiblePage.js'
 
 export const LAYOUT_FORMAT_KIND = 'doxdock-form-layout'
 export const LAYOUT_FORMAT_VERSION = 1
@@ -205,31 +206,6 @@ export function screenRectToPdfRect(rect, pageWidthPt, pageHeightPt, canvasWidth
     y: (rect.y / ch) * pageHeightPt,
     width: (rect.width / cw) * pageWidthPt,
     height: (rect.height / ch) * pageHeightPt,
-  }
-}
-
-/** Normalize a PDF page rotation angle to one of 0, 90, 180, 270. */
-export function normalizeRotation(angle) {
-  const norm = (((Number(angle) || 0) % 360) + 360) % 360
-  if (norm === 90 || norm === 180 || norm === 270) return norm
-  return 0
-}
-
-/**
- * Convert a single point from top-left viewport space (in PDF points)
- * to unrotated PDF user space taking CropBox origin and page rotation into account.
- */
-function viewportPointToPdfUser(vx, vy, box, rotation) {
-  const { x: cx, y: cy, width: cw, height: ch } = box
-  switch (normalizeRotation(rotation)) {
-    case 90:
-      return { x: cx + vy, y: cy + vx }
-    case 180:
-      return { x: cx + cw - vx, y: cy + vy }
-    case 270:
-      return { x: cx + cw - vy, y: cy + ch - vx }
-    default:
-      return { x: cx + vx, y: cy + ch - vy }
   }
 }
 

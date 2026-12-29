@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { visiblePage } from '../../lib/visiblePage.js'
 
 function label(format, page, total, start) {
   const n = page + start - 1
@@ -33,7 +34,7 @@ export async function addPageNumbers(file, opts, onProgress) {
   for (let i = 0; i < total; i++) {
     onProgress?.(i / total, `Numbering page ${i + 1}…`)
     const page = pages[i]
-    const { width, height } = page.getSize()
+    const { width, height, at } = visiblePage(page)
     const text = label(format, i + 1, total, Number(start))
     const textW = font.widthOfTextAtSize(text, fontSize)
     let x
@@ -41,7 +42,7 @@ export async function addPageNumbers(file, opts, onProgress) {
     else if (hpos === 'right') x = width - margin - textW
     else x = (width - textW) / 2
     const y = vpos === 'top' ? height - margin - fontSize : margin
-    page.drawText(text, { x, y, size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
+    page.drawText(text, { ...at(x, y), size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
   }
   onProgress?.(1, 'Saving…')
   const bytes = await doc.save()

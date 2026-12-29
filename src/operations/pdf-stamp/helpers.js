@@ -1,4 +1,5 @@
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { visiblePage } from '../../lib/visiblePage.js'
 
 /**
  * Resolve tokens in a template string.
@@ -59,7 +60,7 @@ export async function stampPdf(file, opts, onProgress) {
   for (let i = 0; i < total; i++) {
     onProgress?.(((i + 1) / total) * 0.9, `Stamping page ${i + 1} of ${total}…`)
     const page = pages[i]
-    const { width, height } = page.getSize()
+    const { width, height, at } = visiblePage(page)
     const pageNum = i + 1
 
     // --- Header ---
@@ -72,7 +73,7 @@ export async function stampPdf(file, opts, onProgress) {
       else if (hpos === 'right') x = width - 28 - textW
       else x = (width - textW) / 2
       const y = height - 28 - fontSize
-      page.drawText(text, { x, y, size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
+      page.drawText(text, { ...at(x, y), size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
     }
 
     // --- Footer / Bates ---
@@ -89,7 +90,7 @@ export async function stampPdf(file, opts, onProgress) {
       else if (hpos === 'right') x = width - 28 - textW
       else x = (width - textW) / 2
       const y = vpos === 'top' ? height - 28 - fontSize : 28
-      page.drawText(footerText, { x, y, size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
+      page.drawText(footerText, { ...at(x, y), size: fontSize, font, color: rgb(0.25, 0.27, 0.32) })
     }
   }
 
