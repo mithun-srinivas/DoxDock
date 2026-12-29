@@ -1,4 +1,15 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { PDFDocument, PDFName } from 'pdf-lib'
+import { createGlyphPainter } from '../excel-to-pdf/glyphs.js'
+import { cleanText, createTextEngine } from '../excel-to-pdf/textEngine.js'
+
+const PLAIN = { color: '0.2 0.2 0.2 rg' }
+const BOLD = { bold: true, color: '0.15 0.15 0.15 rg' }
+
+/** The text of a cell on one line, cut to 60 characters. */
+const cellText = (value) =>
+  Array.from(cleanText(value || '').replace(/\n/g, ' '))
+    .slice(0, 60)
+    .join('')
 
 /** Detect the delimiter used in a CSV string. */
 function detectDelimiter(text) {
@@ -74,8 +85,8 @@ export async function csvToPdf(file, opts, onProgress) {
   onProgress?.(0.3, 'Building PDF…')
 
   const doc = await PDFDocument.create()
-  const font = await doc.embedFont(StandardFonts.Helvetica)
-  const boldFont = await doc.embedFont(StandardFonts.HelveticaBold)
+  // Draws ₹, Hindi and everything else that the standard PDF fonts lack with the fonts of the device.
+  const engine = await createTextEngine(doc, createGlyphPainter())
 
   const isLandscape = orientation === 'landscape'
   const pageW = isLandscape ? 842 : 595
@@ -96,8 +107,7 @@ export async function csvToPdf(file, opts, onProgress) {
   for (let c = 0; c < numCols; c++) {
     let maxW = 40
     for (let r = 0; r < maxRows; r++) {
-      const cell = (rows[r]?.[c] || '').substring(0, 60)
-      const w = font.widthOfTextAtSize(cell, fontSize)
+      const w = engine.width(cellText(rows[r]?.[c]), PLAIN) * fontSize
       if (w > maxW) maxW = w
     }
     colWidths.push(maxW + 12) // padding
@@ -112,17 +122,18 @@ export async function csvToPdf(file, opts, onProgress) {
 
   // Paginate rows.
   const rowsPerPage = Math.max(1, Math.floor((usableH - headerH) / lineHeight))
-  let page = null
+  const pages = []
   let y = 0
-  let pageNum = 0
 
-  const drawHeader = (pg) => {
-    if (!showHeader) return
+  const drawRow = (row, baseline, style) => {
+    const page = pages.at(-1)
     let x = margin
-    const hy = pg.getHeight() - margin - fontSize
     for (let c = 0; c < numCols; c++) {
-      const cell = (rows[0]?.[c] || '').substring(0, 60)
-      pg.drawText(cell, { x, y: hy, size: fontSize, font: boldFont, color: rgb(0.15, 0.15, 0.15) })
+      const cell = cellText(row?.[c])
+      if (cell) {
+        const show = engine.show(cell, style, fontSize, page.fonts)
+        page.content += `BT ${style.color} ${x.toFixed(2)} ${baseline.toFixed(2)} Td ${show}ET\n`
+      }
       x += colWidths[c] || 0
     }
   }
@@ -131,35 +142,28 @@ export async function csvToPdf(file, opts, onProgress) {
 
   for (let r = startRow; r < maxRows; r++) {
     if (y === 0 || y >= rowsPerPage) {
-      page = doc.addPage([pageW, pageH])
-      pageNum++
+      pages.push({ content: '', fonts: new Map() })
       y = 0
       if (showHeader && r === startRow) {
-        drawHeader(page)
+        drawRow(rows[0], pageH - margin - fontSize, BOLD)
         y = 1 // skip header row slot
       }
     }
 
-    const py = page.getHeight() - margin - headerH - (y * lineHeight) - fontSize
-    let x = margin
-    for (let c = 0; c < numCols; c++) {
-      const cell = (rows[r]?.[c] || '').substring(0, 60)
-      pg_drawText(page, cell, { x, y: py, size: fontSize, font, color: rgb(0.2, 0.2, 0.2) })
-      x += colWidths[c] || 0
-    }
+    drawRow(rows[r], pageH - margin - headerH - y * lineHeight - fontSize, PLAIN)
     y++
 
     if (r % 50 === 0) onProgress?.(0.3 + (r / maxRows) * 0.6, `Rendering row ${r}…`)
   }
 
   onProgress?.(0.95, 'Saving…')
+  for (const { content, fonts } of pages) {
+    const { node } = doc.addPage([pageW, pageH])
+    for (const [name, ref] of fonts) node.setFontDictionary(PDFName.of(name), ref)
+    node.set(PDFName.of('Contents'), doc.context.register(doc.context.flateStream(content)))
+  }
+  engine.finish()
   const bytes = await doc.save()
   onProgress?.(1, 'Done')
   return new Blob([bytes], { type: 'application/pdf' })
-}
-
-/** pdf-lib drawText helper — silent no-op for empty text. */
-function pg_drawText(page, text, opts) {
-  if (!text) return
-  try { page.drawText(text, opts) } catch { /* skip unrenderable chars */ }
 }
