@@ -72,7 +72,10 @@ export default function QrCodeGenerator() {
             max={1024}
             step={32}
             value={size}
-            onChange={(event) => updateInput(setSize, Number(event.target.value) || 256)}
+            onChange={(event) => {
+              const nextSize = Number(event.target.value) || 256
+              if (nextSize !== size) updateInput(setSize, nextSize)
+            }}
           />
         </label>
         <label className="block">
