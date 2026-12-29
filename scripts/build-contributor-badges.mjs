@@ -17,7 +17,7 @@ import { writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const REPO = 'mithun-srinivas/DoxDock'
+const REPO = 'DockLabs/DoxDock'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const OUT = path.join(root, 'public', 'contributor.data.js')
 const AVATAR_SIZE = 220

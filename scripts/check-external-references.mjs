@@ -7,7 +7,7 @@
 //   - Analytics pings, API calls, or any absolute URL to a foreign host
 //
 // Allowed patterns (not flagged):
-//   - github.com/mithun-srinivas/DoxDock  (documentation links)
+//   - github.com/DockLabs/DoxDock  (documentation links)
 //   - github.com/OSCode-Community         (supporter link)
 //   - doxdock.vercel.app                  (our own deployment)
 //   - opensource.org                      (license reference)
@@ -29,7 +29,7 @@ const SRC = path.join(root, 'src')
 const EXTENSIONS = new Set(['.js', '.jsx', '.html', '.css'])
 
 const ALLOWED_HOSTS = [
-  'github.com/mithun-srinivas/DoxDock',
+  'github.com/DockLabs/DoxDock',
   'github.com/OSCode-Community',
   'doxdock.vercel.app',
   'opensource.org',

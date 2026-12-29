@@ -6,7 +6,7 @@ Thanks for helping build tools people can trust with their private files. Contri
 
 Please follow these steps so work doesn't get duplicated and PRs are easy to review.
 
-1. **Find an issue.** Browse the [open issues](https://github.com/mithun-srinivas/DoxDock/issues) — the ones labelled `good first issue` are a great place to start.
+1. **Find an issue.** Browse the [open issues](https://github.com/DockLabs/DoxDock/issues) — the ones labelled `good first issue` are a great place to start.
 2. **Claim it first.** Before you write any code, **comment on the issue and ask to be assigned to it.** Please wait until a maintainer assigns it to you before starting, so two people don't build the same thing.
 3. **Work on it.** Once it's assigned to you, create a branch and make your change (see the guides below).
 4. **Open a pull request.** When it's ready, open a PR against `main`. In the PR description, please include:
