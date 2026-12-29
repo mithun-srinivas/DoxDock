@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { PDFDocument } from 'pdf-lib'
+import { PDFDocument, degrees } from 'pdf-lib'
+import { getDocument, Util } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { MM_TO_PT, IN_TO_PT, toPoints, resolveMargins, addPdfMargins } from './helpers.js'
 
 async function makeSamplePdf(sizes = [[200, 300], [400, 500]]) {
@@ -9,6 +10,22 @@ async function makeSamplePdf(sizes = [[200, 300], [400, 500]]) {
   }
   const bytes = await doc.save()
   return { arrayBuffer: async () => bytes }
+}
+
+/** What a viewer shows of page 1: its size and where each text starts, from the top left. */
+async function shownPage(blob) {
+  const task = getDocument({ data: new Uint8Array(await blob.arrayBuffer()), verbosity: 0 })
+  const page = await (await task.promise).getPage(1)
+  const viewport = page.getViewport({ scale: 1 })
+  const { items } = await page.getTextContent()
+  await task.destroy()
+  const texts = items
+    .filter(({ str }) => str.trim())
+    .map(({ str, transform }) => {
+      const [, , , , x, y] = Util.transform(viewport.transform, transform)
+      return [str, Math.round(x), Math.round(y)]
+    })
+  return { size: [Math.round(viewport.width), Math.round(viewport.height)], texts }
 }
 
 describe('toPoints', () => {
@@ -76,6 +93,57 @@ describe('addPdfMargins', () => {
     const { width, height } = out.getPages()[0].getSize()
     expect(width).toBeCloseTo(200 + 144, 1)
     expect(height).toBeCloseTo(300 + 144, 1)
+  })
+
+  it.each([
+    [0, 40, 250],
+    [90, 200, 50],
+    [180, 160, 200],
+    [270, 250, 160],
+  ])('keeps a page rotated by %i° the way it was shown', async (rotation, x, y) => {
+    const doc = await PDFDocument.create()
+    const page = doc.addPage(rotation % 180 ? [300, 200] : [200, 300])
+    page.setRotation(degrees(rotation))
+    page.drawText('Text', { x, y, size: 12 })
+    const bytes = await doc.save()
+    const file = { arrayBuffer: async () => bytes }
+
+    const before = await shownPage(new Blob([bytes]))
+    const after = await shownPage(
+      await addPdfMargins(file, { mode: 'per-side', unit: 'in', top: 1, right: 2, bottom: 3, left: 4 }),
+    )
+
+    expect(before.size).toEqual([200, 300])
+    expect(after.size).toEqual([200 + 6 * 72, 300 + 4 * 72])
+    expect(after.texts).toEqual(before.texts.map(([str, left, top]) => [str, left + 4 * 72, top + 72]))
+  })
+
+  it('does not bring back what was cropped away', async () => {
+    const doc = await PDFDocument.create()
+    const page = doc.addPage([400, 400])
+    page.drawText('visible', { x: 150, y: 200, size: 12 })
+    page.setCropBox(100, 100, 200, 200)
+    const bytes = await doc.save()
+    const file = { arrayBuffer: async () => bytes }
+
+    const { size, texts } = await shownPage(await addPdfMargins(file, { unit: 'in', uniform: 1 }))
+    expect(size).toEqual([344, 344])
+    expect(texts).toEqual([['visible', 50 + 72, 100 + 72]])
+  })
+
+  it('stores a font shared by all pages once', async () => {
+    const doc = await PDFDocument.create()
+    const font = await doc.embedFont('Helvetica')
+    for (let i = 0; i < 20; i++) doc.addPage([200, 200]).drawText(`Page ${i + 1}`, { x: 20, y: 20, font })
+    const bytes = await doc.save()
+
+    const blob = await addPdfMargins({ arrayBuffer: async () => bytes }, { uniform: 10 })
+    const out = await PDFDocument.load(await blob.arrayBuffer())
+    const fonts = out.context
+      .enumerateIndirectObjects()
+      .filter(([, object]) => String(object).includes('/BaseFont /Helvetica'))
+    expect(out.getPageCount()).toBe(20)
+    expect(fonts).toHaveLength(1)
   })
 
   it('throws a clear error on invalid PDF input', async () => {
