@@ -1,5 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
 import { loadPdf } from '../../lib/pdfjs.js'
+import { toPdfUserRect } from '../make-pdf-fillable/helpers.js'
 
 /**
  * Load a PDF for rendering with pdf.js.
@@ -54,26 +55,16 @@ export async function cropPdf(file, cropInfo, onProgress) {
   const doc = await PDFDocument.load(bytes)
   const pages = doc.getPages()
 
-  // Convert canvas coordinates (top-left origin, CSS pixels) to PDF points (bottom-left origin).
-  // The crop rectangle in canvas coords: (x, y) is top-left, w x h is size.
-  // PDF CropBox: (x1, y1) is bottom-left corner, (x2, y2) is top-right corner.
-  const cropX = x
-  const cropYTop = y
-  const cropX2 = x + w
-  const cropY2Top = y + h
+  // The rectangle in PDF points, measured from the top-left corner of the page as shown.
+  const scaleX = pageWidth / (cropInfo.canvasWidth || pageWidth)
+  const scaleY = pageHeight / (cropInfo.canvasHeight || pageHeight)
+  const clamp = (value, max) => Math.max(0, Math.min(value, max))
+  const left = clamp(x * scaleX, pageWidth)
+  const top = clamp(y * scaleY, pageHeight)
+  const width = clamp((x + w) * scaleX, pageWidth) - left
+  const height = clamp((y + h) * scaleY, pageHeight) - top
 
-  // Convert from top-left origin to bottom-left origin (PDF coords).
-  const pdfX1 = (cropX / (cropInfo.canvasWidth || pageWidth)) * pageWidth
-  const pdfY1 = pageHeight - (cropY2Top / (cropInfo.canvasHeight || pageHeight)) * pageHeight
-  const pdfX2 = (cropX2 / (cropInfo.canvasWidth || pageWidth)) * pageWidth
-  const pdfY2 = pageHeight - (cropYTop / (cropInfo.canvasHeight || pageHeight)) * pageHeight
-
-  const clampedX = Math.max(0, Math.min(pdfX1, pageWidth))
-  const clampedY = Math.max(0, Math.min(pdfY1, pageHeight))
-  const clampedX2 = Math.max(0, Math.min(pdfX2, pageWidth))
-  const clampedY2 = Math.max(0, Math.min(pdfY2, pageHeight))
-
-  if (clampedX2 - clampedX < 10 || clampedY2 - clampedY < 10) {
+  if (width < 10 || height < 10) {
     throw new Error('The crop area is too small. Draw a larger rectangle.')
   }
 
@@ -82,7 +73,9 @@ export async function cropPdf(file, cropInfo, onProgress) {
   for (let i = 0; i < targetPages.length; i++) {
     onProgress?.(0.3 + (0.6 * i) / targetPages.length, `Cropping page ${i + 1}…`)
     const page = targetPages[i]
-    page.setCropBox(clampedX, clampedY, clampedX2 - clampedX, clampedY2 - clampedY)
+    // Pages can be rotated, and their visible area need not start at (0, 0).
+    const box = toPdfUserRect({ x: left, y: top, width, height }, page.getCropBox(), page.getRotation().angle)
+    page.setCropBox(box.x, box.y, box.width, box.height)
   }
 
   onProgress?.(0.95, 'Saving…')
