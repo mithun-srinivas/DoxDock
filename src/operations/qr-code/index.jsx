@@ -16,6 +16,14 @@ export default function QrCodeGenerator() {
   const [preview, setPreview] = useState(null)
   const { running, progress, error, result, run, reset } = useJob()
 
+  // Discard generated downloads as soon as any input changes. reset also
+  // invalidates an in-flight generation so it cannot restore an old result.
+  const updateInput = (setter, value) => {
+    reset()
+    setPreview(null)
+    setter(value)
+  }
+
   useEffect(() => {
     let cancelled = false
     const timer = setTimeout(async () => {
@@ -49,7 +57,7 @@ export default function QrCodeGenerator() {
         <textarea
           className="field-input min-h-28 font-mono"
           value={content}
-          onChange={(event) => setContent(event.target.value)}
+          onChange={(event) => updateInput(setContent, event.target.value)}
           placeholder="Text, URL, WIFI:S:name;T:WPA;P:password;;, or vCard"
         />
       </div>
@@ -64,7 +72,7 @@ export default function QrCodeGenerator() {
             max={1024}
             step={32}
             value={size}
-            onChange={(event) => setSize(Number(event.target.value) || 256)}
+            onChange={(event) => updateInput(setSize, Number(event.target.value) || 256)}
           />
         </label>
         <label className="block">
@@ -72,7 +80,7 @@ export default function QrCodeGenerator() {
           <select
             className="field-input"
             value={errorCorrectionLevel}
-            onChange={(event) => setErrorCorrectionLevel(event.target.value)}
+            onChange={(event) => updateInput(setErrorCorrectionLevel, event.target.value)}
           >
             {ERROR_CORRECTION_LEVELS.map((level) => (
               <option key={level} value={level}>
@@ -87,7 +95,7 @@ export default function QrCodeGenerator() {
             className="field-input h-11"
             type="color"
             value={foreground}
-            onChange={(event) => setForeground(event.target.value)}
+            onChange={(event) => updateInput(setForeground, event.target.value)}
           />
         </label>
         <label className="block">
@@ -96,7 +104,7 @@ export default function QrCodeGenerator() {
             className="field-input h-11"
             type="color"
             value={background}
-            onChange={(event) => setBackground(event.target.value)}
+            onChange={(event) => updateInput(setBackground, event.target.value)}
           />
         </label>
       </div>
