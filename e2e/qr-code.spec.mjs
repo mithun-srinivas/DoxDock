@@ -60,3 +60,20 @@ test('invalidates downloads when QR inputs change and generates the current code
     await expect(svg).toBeVisible()
   }
 })
+
+test('keeps the preview when clearing size resolves to the existing default', async ({ page }) => {
+  await page.goto('/#/qr-code')
+  const main = page.getByRole('main')
+  const size = main.getByRole('spinbutton', { name: 'Size' })
+  const preview = main.getByRole('img', { name: 'QR code preview' })
+  const png = main.locator('button[title="Download qr-code.png"]')
+
+  await expect(size).toHaveValue('256')
+  await expect(preview).toBeVisible()
+  await main.getByRole('button', { name: 'Generate QR code' }).click()
+  await expect(png).toBeVisible()
+  await size.fill('')
+  await expect(size).toHaveValue('256')
+  await expect(preview).toBeVisible()
+  await expect(png).toBeVisible()
+})
