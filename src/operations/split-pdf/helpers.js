@@ -104,22 +104,52 @@ async function packBySize(src, total, limitBytes, onProgress) {
   return groups
 }
 
-// Resolve a bookmark destination (array/dict, or a GoTo action) to the page ref it points at.
-function destPageRef(item) {
-  let dest = item.get(PDFName.of('Dest'))
+const nameKey = (name) => name?.asBytes?.().join()
+
+// Collect the named destinations of a PDF (LaTeX writes its bookmarks with these) as
+// name -> destination array. They are in the /Names tree, in PDF 1.1 files in /Dests.
+function namedDestinations(src) {
+  const dests = new Map()
+  const add = (name, value) => {
+    const dest = value instanceof PDFDict ? value.lookup(PDFName.of('D')) : value
+    if (dest instanceof PDFArray) dests.set(nameKey(name), dest)
+  }
+
+  const old = src.catalog.lookup(PDFName.of('Dests'))
+  if (old instanceof PDFDict) old.keys().forEach((name) => add(name, old.lookup(name)))
+
+  const seen = new Set()
+  const walk = (node) => {
+    if (!(node instanceof PDFDict) || seen.has(node)) return
+    seen.add(node)
+    const names = node.lookup(PDFName.of('Names'))
+    if (names instanceof PDFArray) {
+      for (let i = 0; i + 1 < names.size(); i += 2) add(names.lookup(i), names.lookup(i + 1))
+    }
+    const kids = node.lookup(PDFName.of('Kids'))
+    if (kids instanceof PDFArray) for (let i = 0; i < kids.size(); i++) walk(kids.lookup(i))
+  }
+  const names = src.catalog.lookup(PDFName.of('Names'))
+  if (names instanceof PDFDict) walk(names.lookup(PDFName.of('Dests')))
+  return dests
+}
+
+// Resolve a bookmark destination (array or name, direct or in a GoTo action) to the page ref it points at.
+function destPageRef(item, named) {
+  let dest = item.lookup(PDFName.of('Dest'))
   if (!dest) {
-    const action = item.get(PDFName.of('A'))
-    if (action instanceof PDFDict) dest = action.get(PDFName.of('D'))
+    const action = item.lookup(PDFName.of('A'))
+    if (action instanceof PDFDict && action.lookup(PDFName.of('S')) === PDFName.of('GoTo')) {
+      dest = action.lookup(PDFName.of('D'))
+    }
   }
-  if (dest instanceof PDFArray && dest.size() > 0) {
-    const target = dest.get(0)
-    if (target instanceof PDFRef) return target
-  }
-  return null
+  if (dest && !(dest instanceof PDFArray)) dest = named.get(nameKey(dest))
+  const target = dest?.size() ? dest.get(0) : null
+  return target instanceof PDFRef ? target : null
 }
 
 // Read the top-level bookmarks (outline entries) as { title, pageIndex }, in document order.
-// Named destinations and entries we can't resolve to a concrete page ref are skipped.
+// Entries we can't resolve to a concrete page ref are skipped.
 function topLevelBookmarks(src) {
   const outlines = src.catalog.lookupMaybe(PDFName.of('Outlines'), PDFDict)
   if (!outlines) return []
@@ -127,6 +157,7 @@ function topLevelBookmarks(src) {
   const pageIndexByRef = new Map()
   src.getPages().forEach((page, index) => pageIndexByRef.set(refKey(page.ref), index))
 
+  const named = namedDestinations(src)
   const bookmarks = []
   const seen = new Set()
   let itemRef = outlines.get(PDFName.of('First'))
@@ -134,7 +165,7 @@ function topLevelBookmarks(src) {
     seen.add(refKey(itemRef))
     const item = src.context.lookup(itemRef, PDFDict)
     if (!item) break
-    const pageRef = destPageRef(item)
+    const pageRef = destPageRef(item, named)
     const pageIndex = pageRef ? pageIndexByRef.get(refKey(pageRef)) : undefined
     if (pageIndex != null) {
       const title = item.get(PDFName.of('Title'))
