@@ -23,7 +23,7 @@ vulnerability.
 You can report in either of these ways:
 
 1. **GitHub private advisory (preferred):** open a report at
-   https://github.com/mithun-srinivas/DoxDock/security/advisories/new
+   https://github.com/DockKit/DoxDock/security/advisories/new
 2. **Email:** send details to **mithunsrinivasappa@gmail.com**.
 
 Please include:

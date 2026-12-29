@@ -256,7 +256,7 @@ export default function App() {
             <span className="hidden sm:inline">{t('ideology')}</span>
           </a>
           <a
-            href="https://github.com/mithun-srinivas/DoxDock"
+            href="https://github.com/DockKit/DoxDock"
             target="_blank"
             rel="noopener noreferrer"
             className="btn-ghost hidden px-2 sm:inline-flex"
@@ -360,7 +360,7 @@ export default function App() {
               </span>
               <span className="text-slate-300 dark:text-slate-700">&bull;</span>
               <a
-                href="https://github.com/mithun-srinivas/DoxDock"
+                href="https://github.com/DockKit/DoxDock"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-slate-500 hover:text-brand-600 dark:text-slate-300 dark:hover:text-brand-300"
