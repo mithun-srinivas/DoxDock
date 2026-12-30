@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { degrees, PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 import { loadPdf } from '../../lib/pdfjs.js'
 
 // Font family -> pdf-lib StandardFonts, by [regular, bold, italic, boldItalic].
@@ -17,6 +17,40 @@ function standardFontFor(a) {
   const fam = FONT_FAMILIES[a.fontFamily] || FONT_FAMILIES.Helvetica
   const idx = a.bold && a.italic ? 3 : a.bold ? 1 : a.italic ? 2 : 0
   return fam[idx]
+}
+
+function normalizeRotation(rotation) {
+  return ((rotation % 360) + 360) % 360
+}
+
+export function editorPointToPdf(point, cropBox, rotation) {
+  const { x, y, width, height } = cropBox
+  const right = x + width
+  const top = y + height
+  switch (normalizeRotation(rotation)) {
+    case 90:
+      return { x: x + point.y, y: y + point.x }
+    case 180:
+      return { x: right - point.x, y: y + point.y }
+    case 270:
+      return { x: right - point.y, y: top - point.x }
+    default:
+      return { x: x + point.x, y: top - point.y }
+  }
+}
+
+export function editorBoxToPdf(a, cropBox, rotation) {
+  const corners = [
+    { x: a.x, y: a.y },
+    { x: a.x + a.w, y: a.y },
+    { x: a.x, y: a.y + a.h },
+    { x: a.x + a.w, y: a.y + a.h },
+  ].map((point) => editorPointToPdf(point, cropBox, rotation))
+  const xs = corners.map((point) => point.x)
+  const ys = corners.map((point) => point.y)
+  const x = Math.min(...xs)
+  const y = Math.min(...ys)
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y }
 }
 
 export function hexToRgb(hex) {
@@ -101,7 +135,7 @@ export async function prepareImage(file) {
 
 /**
  * Bake all annotations into the original PDF and return a Blob.
- * Annotation coordinates are in PDF points with a top-left origin.
+ * Annotation coordinates are viewport points with a top-left origin.
  */
 export async function exportEditedPdf(origBytes, annotations, onProgress) {
   onProgress?.(0.2, 'Opening PDF…')
@@ -120,7 +154,8 @@ export async function exportEditedPdf(origBytes, annotations, onProgress) {
     const page = pages[a.page]
     if (!page) continue
     onProgress?.(0.3 + (0.6 * i) / list.length, 'Applying edits…')
-    const H = page.getHeight()
+    const cropBox = page.getCropBox()
+    const rotation = normalizeRotation(page.getRotation().angle)
 
     if (a.type === 'text') {
       const size = a.fontSize
@@ -128,40 +163,69 @@ export async function exportEditedPdf(origBytes, annotations, onProgress) {
       const font = await getFont(standardFontFor(a))
       const lines = String(a.text || '').split('\n')
       lines.forEach((line, li) => {
+        const baseline = editorPointToPdf({ x: a.x, y: a.y + size + li * size * 1.25 }, cropBox, rotation)
         page.drawText(line, {
-          x: a.x,
-          y: H - a.y - size - li * size * 1.25,
+          x: baseline.x,
+          y: baseline.y,
           size,
           font,
           color,
+          rotate: degrees(rotation),
         })
       })
     } else if (a.type === 'draw') {
       if (a.points.length < 2) continue
-      const d = a.points.map((p, idx) => `${idx ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ')
+      const d = a.points
+        .map((point, idx) => {
+          const pdfPoint = editorPointToPdf(point, cropBox, rotation)
+          return `${idx ? 'L' : 'M'} ${pdfPoint.x} ${-pdfPoint.y}`
+        })
+        .join(' ')
       page.drawSvgPath(d, {
         x: 0,
-        y: H,
+        y: 0,
         borderColor: hexToRgb(a.color),
         borderWidth: a.width,
       })
     } else if (a.type === 'highlight') {
-      page.drawRectangle({ x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, color: hexToRgb(a.color), opacity: 0.35 })
+      const box = editorBoxToPdf(a, cropBox, rotation)
+      page.drawRectangle({ ...box, color: hexToRgb(a.color), opacity: 0.35 })
     } else if (a.type === 'whiteout') {
-      page.drawRectangle({ x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, color: rgb(1, 1, 1) })
+      const box = editorBoxToPdf(a, cropBox, rotation)
+      page.drawRectangle({ ...box, color: rgb(1, 1, 1) })
     } else if (a.type === 'rect') {
-      page.drawRectangle({ x: a.x, y: H - a.y - a.h, width: a.w, height: a.h, borderColor: hexToRgb(a.color), borderWidth: a.width })
+      const box = editorBoxToPdf(a, cropBox, rotation)
+      page.drawRectangle({ ...box, borderColor: hexToRgb(a.color), borderWidth: a.width })
     } else if (a.type === 'ellipse') {
-      page.drawEllipse({ x: a.x + a.w / 2, y: H - (a.y + a.h / 2), xScale: a.w / 2, yScale: a.h / 2, borderColor: hexToRgb(a.color), borderWidth: a.width })
+      const box = editorBoxToPdf(a, cropBox, rotation)
+      page.drawEllipse({ x: box.x + box.width / 2, y: box.y + box.height / 2, xScale: box.width / 2, yScale: box.height / 2, borderColor: hexToRgb(a.color), borderWidth: a.width })
     } else if (a.type === 'line') {
-      page.drawLine({ start: { x: a.x1, y: H - a.y1 }, end: { x: a.x2, y: H - a.y2 }, thickness: a.width, color: hexToRgb(a.color) })
+      page.drawLine({
+        start: editorPointToPdf({ x: a.x1, y: a.y1 }, cropBox, rotation),
+        end: editorPointToPdf({ x: a.x2, y: a.y2 }, cropBox, rotation),
+        thickness: a.width,
+        color: hexToRgb(a.color),
+      })
     } else if (a.type === 'image') {
       let img = imgCache.get(a.id)
       if (!img) {
         img = a.mime === 'image/png' ? await doc.embedPng(a.bytes) : await doc.embedJpg(a.bytes)
         imgCache.set(a.id, img)
       }
-      page.drawImage(img, { x: a.x, y: H - a.y - a.h, width: a.w, height: a.h })
+      const box = editorBoxToPdf(a, cropBox, rotation)
+      const origin = {
+        0: { x: box.x, y: box.y },
+        90: { x: box.x + box.width, y: box.y },
+        180: { x: box.x + box.width, y: box.y + box.height },
+        270: { x: box.x, y: box.y },
+      }[rotation]
+      const swapsDimensions = rotation === 90 || rotation === 270
+      page.drawImage(img, {
+        ...origin,
+        width: swapsDimensions ? box.height : box.width,
+        height: swapsDimensions ? box.width : box.height,
+        rotate: degrees(rotation),
+      })
     }
   }
 
