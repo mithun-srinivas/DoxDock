@@ -170,7 +170,8 @@ export default function SplitPdf() {
             )}
             {mode === 'bookmarks' && (
               <p className="text-xs text-slate-500">
-                Splits at each top-level bookmark. A PDF with no bookmarks reports a clear message.
+                Splits at each top-level bookmark. Pages before the first one get a file of their own. A PDF
+                with no bookmarks reports a clear message.
               </p>
             )}
             {mode === 'text' && (

@@ -231,6 +231,15 @@ export async function splitPdf(file, opts, onProgress) {
     if (!bookmarks.length) {
       throw new Error('This PDF has no top-level bookmarks to split on.')
     }
+    // The cover, contents and the like come before the first bookmark. Keep them in a file of their own.
+    const front = Math.min(...bookmarks.map((bookmark) => bookmark.pageIndex))
+    if (front > 0) {
+      const blob = await subsetPdf(
+        src,
+        Array.from({ length: front }, (_, k) => k),
+      )
+      results.push({ filename: `${base}-00-front.pdf`, blob })
+    }
     for (let b = 0; b < bookmarks.length; b++) {
       onProgress?.(b / bookmarks.length, `Building chapter ${b + 1} of ${bookmarks.length}…`)
       const start = bookmarks[b].pageIndex

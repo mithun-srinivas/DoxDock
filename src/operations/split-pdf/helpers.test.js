@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PDFDocument, degrees, StandardFonts } from 'pdf-lib'
+import { PDFDocument, PDFName, PDFString, degrees, StandardFonts } from 'pdf-lib'
 import { computeHalfCropBoxes, groupPagesByText, splitPdf } from './helpers.js'
 
 async function makePdfFile(sizes, name = 'sample.pdf') {
@@ -78,6 +78,67 @@ describe('computeHalfCropBoxes', () => {
       { x: 10, y: 20, width: 250.5, height: 300 },
       { x: 260.5, y: 20, width: 250.5, height: 300 },
     ])
+  })
+})
+
+describe('splitPdf bookmarks mode', () => {
+  /** Each page is 100 pt wide plus its page number, so that pages can be told apart. */
+  async function makeBook(pageCount, chapters) {
+    const doc = await PDFDocument.create()
+    const pages = Array.from({ length: pageCount }, (_, i) => doc.addPage([101 + i, 200]))
+    const outlines = doc.context.nextRef()
+    const refs = chapters.map(() => doc.context.nextRef())
+    chapters.forEach(([title, page], i) => {
+      const item = { Title: PDFString.of(title), Parent: outlines, Dest: [pages[page - 1].ref, 'Fit'] }
+      if (refs[i + 1]) item.Next = refs[i + 1]
+      doc.context.assign(refs[i], doc.context.obj(item))
+    })
+    doc.context.assign(outlines, doc.context.obj({ First: refs[0], Last: refs.at(-1) }))
+    doc.catalog.set(PDFName.of('Outlines'), outlines)
+    const bytes = await doc.save()
+    return { name: 'book.pdf', arrayBuffer: async () => bytes }
+  }
+
+  async function splitBook(...book) {
+    const files = {}
+    for (const { filename, blob } of await splitPdf(await makeBook(...book), { mode: 'bookmarks' })) {
+      const doc = await PDFDocument.load(await blob.arrayBuffer())
+      files[filename] = doc.getPages().map((page) => page.getWidth() - 100)
+    }
+    return files
+  }
+
+  it('puts the pages before the first bookmark into their own file', async () => {
+    const chapters = [
+      ['Intro', 3],
+      ['End', 5],
+    ]
+    expect(await splitBook(6, chapters)).toEqual({
+      'book-00-front.pdf': [1, 2],
+      'book-01-Intro.pdf': [3, 4],
+      'book-02-End.pdf': [5, 6],
+    })
+  })
+
+  it('adds no extra file when the first bookmark is on page 1', async () => {
+    const chapters = [
+      ['Intro', 1],
+      ['End', 3],
+    ]
+    expect(await splitBook(3, chapters)).toEqual({
+      'book-01-Intro.pdf': [1, 2],
+      'book-02-End.pdf': [3],
+    })
+  })
+
+  it('starts at the earliest page when bookmarks are out of order', async () => {
+    const chapters = [
+      ['Second', 4],
+      ['First', 2],
+    ]
+    const files = await splitBook(5, chapters)
+    expect(files['book-00-front.pdf']).toEqual([1])
+    expect(files['book-02-First.pdf']).toEqual([2, 3, 4, 5])
   })
 })
 
