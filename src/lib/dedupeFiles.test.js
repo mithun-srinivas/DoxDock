@@ -1,40 +1,211 @@
-import { describe, it, expect } from 'vitest'
-import { dedupeFiles, skippedNotice } from './dedupeFiles.js'
+import { describe, it, expect, vi } from 'vitest'
+import { dedupeFiles, dedupeWithRetry, skippedNotice } from './dedupeFiles.js'
 
-function file(name, size = 100) {
-  return new File([new Uint8Array(size)], name, { type: 'application/octet-stream' })
+function file(name, content = 'x', type = 'application/octet-stream') {
+  return new File([content], name, { type })
+}
+
+// Build two same-name/same-size files with different byte content.
+function collidingPair(name, left, right) {
+  const a = new File([left], name, { type: 'application/pdf' })
+  const b = new File([right], name, { type: 'application/pdf' })
+  // pad to equal length
+  const size = Math.max(a.size, b.size)
+  const pa = new File([left.padEnd(size, 'x')], name, { type: 'application/pdf' })
+  const pb = new File([right.padEnd(size, 'y')], name, { type: 'application/pdf' })
+  return [pa, pb]
 }
 
 describe('dedupeFiles', () => {
-  it('returns all incoming when nothing exists', () => {
-    const incoming = [file('a.pdf'), file('b.pdf')]
-    const { unique, skipped } = dedupeFiles([], incoming)
+  it('returns all incoming when nothing exists', async () => {
+    const incoming = [file('a.pdf', 'one'), file('b.pdf', 'two')]
+    const { unique, skipped } = await dedupeFiles([], incoming)
     expect(unique).toHaveLength(2)
     expect(skipped).toBe(0)
+    expect(unique[0].name).toBe('a.pdf')
+    expect(unique[1].name).toBe('b.pdf')
   })
 
-  it('skips duplicates by name + size', () => {
-    const existing = [file('a.pdf')]
-    const incoming = [file('a.pdf'), file('b.pdf')]
-    const { unique, skipped } = dedupeFiles(existing, incoming)
-    expect(unique).toHaveLength(1)
-    expect(unique[0].name).toBe('b.pdf')
+  it('handles empty existing and incoming arrays', async () => {
+    const { unique, skipped } = await dedupeFiles([], [])
+    expect(unique).toHaveLength(0)
+    expect(skipped).toBe(0)
+  })
+
+  it('skips duplicates by name + size + identical content', async () => {
+    const existing = [file('a.pdf', 'same-content')]
+    const incoming = [file('a.pdf', 'same-content')]
+    const { unique, skipped } = await dedupeFiles(existing, incoming)
+    expect(unique).toHaveLength(0)
     expect(skipped).toBe(1)
   })
 
-  it('deduplicates within the same batch', () => {
-    const incoming = [file('a.pdf'), file('a.pdf')]
-    const { unique, skipped } = dedupeFiles([], incoming)
-    expect(unique).toHaveLength(1)
-    expect(skipped).toBe(1)
-  })
-
-  it('treats same name, different size as different', () => {
-    const existing = [file('a.pdf', 100)]
-    const incoming = [file('a.pdf', 200)]
-    const { unique, skipped } = dedupeFiles(existing, incoming)
+  it('accepts same filename and size but different content', async () => {
+    const [a, b] = collidingPair('a.pdf', 'aaaa', 'bbbb')
+    expect(a.size).toBe(b.size)
+    const { unique, skipped } = await dedupeFiles([a], [b])
     expect(unique).toHaveLength(1)
     expect(skipped).toBe(0)
+  })
+
+  it('deduplicates within the same batch', async () => {
+    const incoming = [file('a.pdf', 'dup'), file('a.pdf', 'dup')]
+    const { unique, skipped } = await dedupeFiles([], incoming)
+    expect(unique).toHaveLength(1)
+    expect(skipped).toBe(1)
+  })
+
+  it('detects duplicate content within a batch with same name+size', async () => {
+    const [a, b] = collidingPair('a.pdf', 'payload', 'payload')
+    expect(a.size).toBe(b.size)
+    const { unique, skipped } = await dedupeFiles([], [a, b])
+    expect(unique).toHaveLength(1)
+    expect(skipped).toBe(1)
+  })
+
+  it('detects duplicates already present in existing list', async () => {
+    const existing = [file('a.pdf', 'same')]
+    const incoming = [file('a.pdf', 'same')]
+    const { unique, skipped } = await dedupeFiles(existing, incoming)
+    expect(unique).toHaveLength(0)
+    expect(skipped).toBe(1)
+  })
+
+  it('handles a mixture of duplicates and unique files', async () => {
+    const existing = [file('a.pdf', 'aaa')]
+    const inc = [
+      file('a.pdf', 'aaa'), // duplicate
+      file('b.pdf', 'bbb'), // unique (different name)
+      new File(['zzz'], 'a.pdf', { type: 'application/octet-stream' }), // same name, same size (3), different content
+    ]
+    const { unique, skipped } = await dedupeFiles(existing, inc)
+    expect(skipped).toBe(1)
+    expect(unique).toHaveLength(2)
+    expect(unique.map((f) => f.name)).toEqual(['b.pdf', 'a.pdf'])
+  })
+
+  it('treats same name, different size as different (no hashing)', async () => {
+    const existing = [file('a.pdf', 'x'.repeat(100))]
+    const incoming = [file('a.pdf', 'y'.repeat(200))]
+    const { unique, skipped } = await dedupeFiles(existing, incoming)
+    expect(unique).toHaveLength(1)
+    expect(skipped).toBe(0)
+  })
+
+  it('preserves input ordering', async () => {
+    const incoming = [file('c.pdf', '3'), file('a.pdf', '1'), file('b.pdf', '2')]
+    const { unique } = await dedupeFiles([], incoming)
+    expect(unique.map((f) => f.name)).toEqual(['c.pdf', 'a.pdf', 'b.pdf'])
+  })
+
+  it('preserves existing behavior: identical content under different filenames accepted', async () => {
+    const existing = [file('a.pdf', 'same')]
+    const incoming = [file('b.pdf', 'same')]
+    const { unique, skipped } = await dedupeFiles(existing, incoming)
+    expect(unique).toHaveLength(1)
+    expect(skipped).toBe(0)
+  })
+
+  it('reports correct skipped count for multiple duplicates', async () => {
+    const existing = [file('a.pdf', 'x')]
+    const incoming = [file('a.pdf', 'x'), file('a.pdf', 'x'), file('b.pdf', 'y')]
+    const { unique, skipped } = await dedupeFiles(existing, incoming)
+    expect(skipped).toBe(2)
+    expect(unique).toHaveLength(1)
+    expect(unique[0].name).toBe('b.pdf')
+  })
+
+  it('reuses the cached hash for the same File object across calls', async () => {
+    const digestSpy = vi.spyOn(crypto.subtle, 'digest')
+
+    // Two same-name/same-size files with different content force hashing both.
+    const [a, b] = collidingPair('cached.pdf', 'aaa', 'bbb')
+    expect(a.size).toBe(b.size)
+
+    // First call: b collides with existing a → hash a and b, populate cache.
+    const r1 = await dedupeFiles([a], [b])
+    expect(r1.unique).toHaveLength(1)
+    expect(r1.skipped).toBe(0)
+
+    const callsAfterFirst = digestSpy.mock.calls.length
+
+    // Second call: c is identical to a and collides with it. Only c is hashed;
+    // a is served from the WeakMap cache (no extra digest call).
+    const c = file('cached.pdf', 'aaa')
+    expect(c.size).toBe(a.size)
+    const r2 = await dedupeFiles([a], [c])
+    expect(r2.skipped).toBe(1)
+
+    expect(digestSpy.mock.calls.length).toBe(callsAfterFirst + 1)
+    digestSpy.mockRestore()
+  })
+
+  it('retries against the latest file list when revision changes during hashing', async () => {
+    const deferred = {}
+    const deferredPromise = new Promise((resolve) => {
+      deferred.resolve = resolve
+    })
+    let callCount = 0
+    const dedupeSpy = vi.fn(async (existing, incoming) => {
+      callCount += 1
+      await deferredPromise
+      const collides = existing.some((f) => f.name === incoming[0]?.name && f.size === incoming[0]?.size)
+      return collides ? { unique: [], skipped: 1 } : { unique: [...incoming], skipped: 0 }
+    })
+
+    let revision = 0
+    const files = [file('a.pdf', 'same')]
+    const incoming = [file('a.pdf', 'same')]
+
+    const promise = dedupeWithRetry({
+      getFiles: () => files,
+      getRevision: () => revision,
+      incoming,
+      dedupe: dedupeSpy,
+    })
+
+    // Hashing is deferred, so the retry loop must still be in flight.
+    await new Promise((resolve) => setTimeout(resolve, 5))
+
+    // Simulate the file list changing while hashing is in flight: remove the
+    // colliding existing file, bumping the revision. The retry must re-run
+    // dedupe against the empty latest list and accept the incoming file.
+    revision += 1
+    files.length = 0
+
+    deferred.resolve()
+
+    const result = await promise
+    expect(result.skipped).toBe(0)
+    expect(result.unique).toHaveLength(1)
+    expect(result.unique[0].name).toBe('a.pdf')
+    // The stale first attempt ran, then a retry ran against the latest list.
+    expect(callCount).toBeGreaterThanOrEqual(2)
+  })
+
+  it('throws when Web Crypto is unavailable', async () => {
+    const original = globalThis.crypto
+    Object.defineProperty(globalThis, 'crypto', { value: {}, configurable: true })
+    try {
+      const [a, b] = collidingPair('a.pdf', 'same', 'same')
+      expect(a.size).toBe(b.size)
+      await expect(dedupeFiles([a], [b])).rejects.toThrow(/Web Crypto|crypto\.subtle/i)
+    } finally {
+      Object.defineProperty(globalThis, 'crypto', { value: original, configurable: true })
+    }
+  })
+
+  it('throws when file reading fails', async () => {
+    const badFile = {
+      name: 'bad.pdf',
+      size: 10,
+      arrayBuffer: async () => {
+        throw new Error('read failed')
+      },
+    }
+    const inc = new File(['1234567890'], 'bad.pdf', { type: 'application/pdf' })
+    expect(inc.size).toBe(10)
+    await expect(dedupeFiles([badFile], [inc])).rejects.toThrow(/Could not read|duplicate/i)
   })
 })
 
