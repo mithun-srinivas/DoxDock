@@ -232,4 +232,8 @@ export default {
   'svg-to-image.description': 'SVG फ़ाइलों को स्थानीय रूप से PNG, JPEG, WebP या PDF में बदलें।',
   'svg-to-image.notes':
     'रेंडर करने से पहले स्क्रिप्ट, foreignObject और इवेंट हैंडलर हटा दिए जाते हैं। ऑफ़लाइन सुरक्षा के लिए SVG में संदर्भित बाहरी फ़ॉन्ट या तस्वीरें लोड नहीं की जातीं।',
+  'image-border.name': 'तस्वीर पर बॉर्डर लगाएँ',
+  'image-border.description': 'तस्वीर के चारों ओर रंगीन बॉर्डर और अंदर पैडिंग जोड़ें।',
+
+  
 }
