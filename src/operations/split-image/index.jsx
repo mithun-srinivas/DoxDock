@@ -7,7 +7,7 @@ import ResultGallery from '../../components/ResultGallery.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 import { IMAGE_FORMATS_HINT } from '../../lib/imageCanvas.js'
-import { splitImage } from './helpers.js'
+import { gridCountError, splitImage } from './helpers.js'
 
 export default function SplitImage() {
   const [file, setFile] = useState(null)
@@ -40,6 +40,9 @@ export default function SplitImage() {
     }
   }
 
+  const rowsError = gridCountError('Rows', rows)
+  const columnsError = gridCountError('Columns', columns)
+  const validGrid = !rowsError && !columnsError
   const totalTiles = Number(rows) * Number(columns)
 
   return (
@@ -75,6 +78,7 @@ export default function SplitImage() {
                   className="field-input"
                   value={rows}
                   onChange={(e) => setRows(e.target.value)}
+                  aria-invalid={!!rowsError}
                 />
               </label>
 
@@ -88,21 +92,29 @@ export default function SplitImage() {
                   className="field-input"
                   value={columns}
                   onChange={(e) => setColumns(e.target.value)}
+                  aria-invalid={!!columnsError}
                 />
               </label>
             </div>
 
-            <Note type="info" className="mt-4">
-              This will create {totalTiles} tile{totalTiles === 1 ? '' : 's'} and
-              download them together as a ZIP.
-            </Note>
+            {validGrid ? (
+              <Note type="info" className="mt-4">
+                This will create {totalTiles} tile{totalTiles === 1 ? '' : 's'} and
+                download them together as a ZIP.
+              </Note>
+            ) : (
+              <Note type="error" className="mt-4">
+                {rowsError && <p>{rowsError}</p>}
+                {columnsError && <p>{columnsError}</p>}
+              </Note>
+            )}
           </div>
 
           <button
             type="button"
             className="btn-primary"
             onClick={go}
-            disabled={running}
+            disabled={running || !validGrid}
           >
             <Icon name="grid" className="h-4 w-4" />
             {running ? 'Splitting image...' : 'Split image'}

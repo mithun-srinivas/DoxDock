@@ -1,20 +1,22 @@
 import { decode, dimsOf, canvasToBlob } from '../../lib/imageCanvas.js'
 
+/** Explain why a row or column count can't be used, or return null when it can. */
+export function gridCountError(label, value) {
+  const count = Number(value)
+  if (Number.isInteger(count) && count >= 1 && count <= 20) return null
+  return `${label} must be a whole number between 1 and 20.`
+}
+
 export async function splitImage(file, opts, onProgress) {
   if (!file) {
     throw new Error('Please select an image to split.')
   }
 
-  const rows = Math.floor(Number(opts?.rows))
-  const columns = Math.floor(Number(opts?.columns))
+  const gridError = gridCountError('Rows', opts?.rows) || gridCountError('Columns', opts?.columns)
+  if (gridError) throw new Error(gridError)
 
-  if (!Number.isInteger(rows) || rows < 1 || rows > 20) {
-    throw new Error('Rows must be a whole number between 1 and 20.')
-  }
-
-  if (!Number.isInteger(columns) || columns < 1 || columns > 20) {
-    throw new Error('Columns must be a whole number between 1 and 20.')
-  }
+  const rows = Number(opts.rows)
+  const columns = Number(opts.columns)
 
   onProgress?.(0.1, 'Loading image...')
 
