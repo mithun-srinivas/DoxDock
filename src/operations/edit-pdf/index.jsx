@@ -6,7 +6,7 @@ import Icon from '../../components/Icon.jsx'
 import { useJob } from '../../hooks/useJob.js'
 import { baseName } from '../../lib/format.js'
 import { downloadBlob } from '../../lib/download.js'
-import { openForRender, renderPage, prepareImage, exportEditedPdf, FONT_CSS } from './helpers.js'
+import { openForRender, renderPage, prepareImage, exportEditedPdf, FONT_CSS, resizeBox } from './helpers.js'
 import { useRecentFiles } from '../../hooks/useRecentFiles.js'
 
 const FONT_OPTIONS = ['Helvetica', 'Times', 'Courier']
@@ -23,7 +23,7 @@ const TOOLS = [
   { id: 'whiteout', icon: 'whiteout', label: 'White-out (cover with white)' },
   { id: 'erase', icon: 'eraser', label: 'Erase added items' },
 ]
-const RESIZABLE = new Set(['rect', 'ellipse', 'highlight', 'whiteout', 'image'])
+const RESIZABLE = new Set(['text', 'rect', 'ellipse', 'highlight', 'whiteout', 'image'])
 let uid = 0
 const nextId = () =>
   typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : `a${++uid}_${Date.now()}`
@@ -32,6 +32,7 @@ const nextId = () =>
 function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onChange, onEdit, onCommitText }) {
   const drag = useRef(null)
   const ref = useRef(null)
+  const [isEmpty, setIsEmpty] = useState(!String(a.text || '').trim())
 
   useEffect(() => {
     if (editing && ref.current) {
@@ -56,7 +57,12 @@ function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onCh
     e.stopPropagation()
     e.preventDefault()
     onSelect(a.id)
-    drag.current = { mode: corner, sx: e.clientX, sy: e.clientY, base: { ...a } }
+    drag.current = {
+      mode: corner,
+      sx: e.clientX,
+      sy: e.clientY,
+      base: { ...a, w: a.w ?? Math.max(20, String(a.text || '').length * a.fontSize * 0.55), h: a.h ?? a.fontSize * 1.25 },
+    }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
   }
@@ -70,14 +76,7 @@ function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onCh
       onChange(a.id, { x: b.x + dx, y: b.y + dy })
       return
     }
-    let { x, y, w, h } = b
-    if (d.mode.includes('w')) { x = b.x + dx; w = b.w - dx }
-    if (d.mode.includes('e')) { w = b.w + dx }
-    if (d.mode.includes('n')) { y = b.y + dy; h = b.h - dy }
-    if (d.mode.includes('s')) { h = b.h + dy }
-    if (w < 6) { w = 6; x = d.mode.includes('w') ? b.x + b.w - 6 : b.x }
-    if (h < 6) { h = 6; y = d.mode.includes('n') ? b.y + b.h - 6 : b.y }
-    onChange(a.id, { x, y, w, h })
+    onChange(a.id, resizeBox(b, d.mode, dx, dy))
   }
   const onUp = () => {
     drag.current = null
@@ -86,6 +85,8 @@ function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onCh
   }
 
   const px = { left: a.x * scale, top: a.y * scale }
+  const boxW = a.w ?? Math.max(20, String(a.text || '').length * a.fontSize * 0.55)
+  const boxH = a.h ?? a.fontSize * 1.25
   const common = {
     position: 'absolute',
     ...px,
@@ -95,33 +96,61 @@ function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onCh
     outlineOffset: '1px',
   }
 
-  let inner
-  if (a.type === 'text') {
-    inner = (
-      <div
-        ref={ref}
-        contentEditable={editing}
-        suppressContentEditableWarning
-        onDoubleClick={() => selectTool && onEdit(a.id)}
-        onBlur={(e) => onCommitText(a.id, e.currentTarget.innerText)}
+  const resizeHandles = selectTool && selected && RESIZABLE.has(a.type) &&
+    ['nw', 'ne', 'sw', 'se'].map((c) => (
+      <span
+        key={c}
+        contentEditable={false}
+        onPointerDown={startResize(c)}
         style={{
-          ...common,
-          minWidth: 8,
-          color: a.color,
-          fontSize: a.fontSize * scale,
-          lineHeight: 1.25,
-          fontFamily: FONT_CSS[a.fontFamily] || FONT_CSS.Helvetica,
-          fontWeight: a.bold ? 700 : 400,
-          fontStyle: a.italic ? 'italic' : 'normal',
-          whiteSpace: 'pre-wrap',
-          padding: 0,
+          position: 'absolute',
+          width: 11,
+          height: 11,
+          background: '#fff',
+          border: '1px solid #5ea9ff',
+          borderRadius: '50%',
+          top: c[0] === 'n' ? -6 : undefined,
+          bottom: c[0] === 's' ? -6 : undefined,
+          left: c[1] === 'w' ? -6 : undefined,
+          right: c[1] === 'e' ? -6 : undefined,
+          cursor: `${c}-resize`,
         }}
-        onPointerDown={startMove}
-      >
-        {a.text}
+      />
+    ))
+
+  if (a.type === 'text') {
+    return (
+      <div style={{ ...common, width: boxW * scale, height: editing ? 'auto' : boxH * scale, minHeight: boxH * scale }}>
+        <div
+          ref={ref}
+          contentEditable={editing}
+          suppressContentEditableWarning
+          className={isEmpty ? 'edit-pdf-text edit-pdf-text-empty' : 'edit-pdf-text'}
+          data-placeholder="Start typing here..."
+          onDoubleClick={() => selectTool && onEdit(a.id)}
+          onInput={(e) => setIsEmpty(!e.currentTarget.innerText.trim())}
+          onBlur={(e) => onCommitText(a.id, isEmpty ? '' : e.currentTarget.innerText, e.currentTarget.offsetHeight / scale)}
+          style={{
+            width: '100%',
+            height: editing ? 'auto' : '100%',
+            overflow: 'hidden',
+            color: a.color,
+            fontSize: a.fontSize * scale,
+            lineHeight: 1.25,
+            fontFamily: FONT_CSS[a.fontFamily] || FONT_CSS.Helvetica,
+            fontWeight: a.bold ? 700 : 400,
+            fontStyle: a.italic ? 'italic' : 'normal',
+            whiteSpace: 'pre-wrap',
+            overflowWrap: 'anywhere',
+            padding: 0,
+          }}
+          onPointerDown={startMove}
+        >
+          {a.text}
+        </div>
+        {resizeHandles}
       </div>
     )
-    return inner
   }
 
   const w = a.w * scale
@@ -135,26 +164,7 @@ function AnnotationBox({ a, scale, selectTool, selected, editing, onSelect, onCh
   return (
     <div style={{ ...common, width: w, height: h, ...visual }} onPointerDown={startMove}>
       {a.type === 'image' && <img src={a.url} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'fill', pointerEvents: 'none' }} />}
-      {selectTool && selected && RESIZABLE.has(a.type) &&
-        ['nw', 'ne', 'sw', 'se'].map((c) => (
-          <span
-            key={c}
-            onPointerDown={startResize(c)}
-            style={{
-              position: 'absolute',
-              width: 11,
-              height: 11,
-              background: '#fff',
-              border: '1px solid #5ea9ff',
-              borderRadius: '50%',
-              top: c[0] === 'n' ? -6 : undefined,
-              bottom: c[0] === 's' ? -6 : undefined,
-              left: c[1] === 'w' ? -6 : undefined,
-              right: c[1] === 'e' ? -6 : undefined,
-              cursor: `${c}-resize`,
-            }}
-          />
-        ))}
+      {resizeHandles}
     </div>
   )
 }
@@ -311,8 +321,8 @@ export default function EditPdf() {
     if (a.type === 'text') {
       const lines = String(a.text || '').split('\n')
       const maxLen = Math.max(1, ...lines.map((l) => l.length))
-      const w = Math.max(20, maxLen * a.fontSize * 0.55)
-      const h = lines.length * a.fontSize * 1.3
+      const w = a.w ?? Math.max(20, maxLen * a.fontSize * 0.55)
+      const h = a.h ?? lines.length * a.fontSize * 1.25
       return p.x >= a.x && p.x <= a.x + w && p.y >= a.y && p.y <= a.y + h
     }
     if (a.type === 'line') return distToSeg(p.x, p.y, a.x1, a.y1, a.x2, a.y2) <= a.width / 2 + 6
@@ -342,12 +352,26 @@ export default function EditPdf() {
     window.removeEventListener('pointerup', eraseUp)
   }
 
+  const createTextAt = (p) => {
+    const id = nextId()
+    const w = Math.max(6, Math.min(200, dims.widthPt - p.x))
+    commit((prev) => [...prev, { id, type: 'text', page: pageIndex, x: p.x, y: p.y, w, h: fontSize * 1.25, text: '', fontSize, color, fontFamily, bold, italic }])
+    setSelectedId(id)
+    setEditingId(id)
+    setTool('select')
+  }
+
+  const onOverlayClick = (e) => {
+    if (!dims || tool !== 'text') return
+    createTextAt(localPt(e))
+  }
+
   // overlay pointer (creation)
   const onOverlayDown = (e) => {
     if (!dims) return
     if (tool === 'select') {
       if (e.target === overlayRef.current) {
-        setSelectedId(null)
+        if (!editingId) setSelectedId(null)
         setEditingId(null)
       }
       return
@@ -359,14 +383,7 @@ export default function EditPdf() {
       window.addEventListener('pointerup', eraseUp)
       return
     }
-    if (tool === 'text') {
-      const id = nextId()
-      commit((prev) => [...prev, { id, type: 'text', page: pageIndex, x: p.x, y: p.y, text: 'Text', fontSize, color, fontFamily, bold, italic }])
-      setSelectedId(id)
-      setEditingId(id)
-      setTool('select') // so you can type immediately without spawning new boxes
-      return
-    }
+    if (tool === 'text') return
     if (tool === 'draw') {
       setDraft({ id: nextId(), type: 'draw', page: pageIndex, points: [p], color, width: strokeWidth })
     } else if (tool === 'line') {
@@ -601,6 +618,7 @@ export default function EditPdf() {
               <div
                 ref={overlayRef}
                 onPointerDown={onOverlayDown}
+                onClick={onOverlayClick}
                 className="absolute inset-0"
                 style={{ cursor: tool === 'select' ? 'default' : 'crosshair', touchAction: 'none' }}
               >
@@ -652,14 +670,10 @@ export default function EditPdf() {
                       onSelect={setSelectedId}
                       onChange={updateAnno}
                       onEdit={setEditingId}
-                      onCommitText={(id, text) => {
+                      onCommitText={(id, text, h) => {
                         setEditingId(null)
-                        if (!text.trim()) {
-                          commit((prev) => prev.filter((x) => x.id !== id))
-                          setSelectedId(null)
-                        } else {
-                          commit((prev) => prev.map((x) => (x.id === id ? { ...x, text } : x)))
-                        }
+                        const value = text.trim() ? text : ''
+                        commit((prev) => prev.map((x) => (x.id === id ? { ...x, text: value, h } : x)))
                       }}
                     />
                   ))}
