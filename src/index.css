@@ -78,6 +78,16 @@
   .field-input {
     @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/40 focus:ring-offset-0 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:focus:border-brand-500;
   }
+  .edit-pdf-text-empty::before {
+    content: attr(data-placeholder);
+    color: #9ca3af;
+    pointer-events: none;
+    user-select: none;
+  }
+  .edit-pdf-text:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
 }
 
 /* Custom scrollbar that respects dark mode without external assets. */

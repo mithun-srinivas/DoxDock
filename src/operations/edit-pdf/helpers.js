@@ -13,6 +13,59 @@ export const FONT_CSS = {
   Times: '"Times New Roman", Times, serif',
   Courier: '"Courier New", Courier, monospace',
 }
+
+export function resizeBox(base, mode, dx, dy, minSize = 6) {
+  let { x, y, w, h } = base
+  if (mode.includes('w')) {
+    x = base.x + dx
+    w = base.w - dx
+  }
+  if (mode.includes('e')) {
+    w = base.w + dx
+  }
+  if (mode.includes('n')) {
+    y = base.y + dy
+    h = base.h - dy
+  }
+  if (mode.includes('s')) {
+    h = base.h + dy
+  }
+  if (w < minSize) {
+    w = minSize
+    x = mode.includes('w') ? base.x + base.w - minSize : base.x
+  }
+  if (h < minSize) {
+    h = minSize
+    y = mode.includes('n') ? base.y + base.h - minSize : base.y
+  }
+  return { x, y, w, h }
+}
+
+function wrapLine(line, maxWidth, measure) {
+  const out = []
+  let rest = line
+  while (measure(rest) > maxWidth) {
+    let end = 1
+    while (end < rest.length && measure(rest.slice(0, end + 1)) <= maxWidth) end++
+    const space = rest.lastIndexOf(' ', end)
+    if (space > 0 && rest.slice(0, space).trim()) {
+      out.push(rest.slice(0, space))
+      rest = rest.slice(space + 1)
+    } else {
+      out.push(rest.slice(0, end))
+      rest = rest.slice(end)
+    }
+  }
+  out.push(rest)
+  return out
+}
+
+function wrapText(text, maxWidth, measure) {
+  return String(text || '')
+    .split('\n')
+    .flatMap((line) => wrapLine(line, maxWidth, measure))
+}
+
 function standardFontFor(a) {
   const fam = FONT_FAMILIES[a.fontFamily] || FONT_FAMILIES.Helvetica
   const idx = a.bold && a.italic ? 3 : a.bold ? 1 : a.italic ? 2 : 0
@@ -123,14 +176,19 @@ export async function exportEditedPdf(origBytes, annotations, onProgress) {
     const H = page.getHeight()
 
     if (a.type === 'text') {
+      if (!String(a.text || '').trim()) continue
       const size = a.fontSize
       const color = hexToRgb(a.color)
       const font = await getFont(standardFontFor(a))
-      const lines = String(a.text || '').split('\n')
-      lines.forEach((line, li) => {
+      const lineHeight = size * 1.25
+      const lines = a.w == null
+        ? String(a.text || '').split('\n')
+        : wrapText(a.text, a.w, (line) => font.widthOfTextAtSize(line, size))
+      const visibleLines = a.h == null ? lines : lines.slice(0, Math.floor(a.h / lineHeight))
+      visibleLines.forEach((line, li) => {
         page.drawText(line, {
           x: a.x,
-          y: H - a.y - size - li * size * 1.25,
+          y: H - a.y - size - li * lineHeight,
           size,
           font,
           color,
