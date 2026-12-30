@@ -1,93 +1,194 @@
-import { PDFDocument, PDFName, PDFStream, PDFDict } from 'pdf-lib'
 
-/**
- * Walk every page's /Resources /XObject dictionary and collect entries whose
- * /Subtype is /Image. Returns raw bytes + metadata for each unique image.
- *
- * @param {File} file
- * @param {(v:number,m:string)=>void} onProgress
- * @returns {Promise<{images:{blob:Blob,filename:string,width:number,height:number}[], skipped:{count:number,formats:Set<string>}}>}
- */
-export async function extractPdfImages(file, onProgress) {
-  onProgress?.(0.1, 'Opening PDF…')
-  let doc
-  try {
-    doc = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true })
-  } catch {
-    throw new Error('Could not read this PDF. Encrypted PDFs are not supported.')
+import { loadPdf, pdfjsLib } from '../../lib/pdfjs.js'
+
+const MAX_IMAGES = 100
+const MAX_IMAGE_DIMENSION = 4096
+const MAX_IMAGE_PIXELS = 16_000_000
+
+function getImageObject(page, id) {
+  return new Promise((resolve, reject) => {
+    try {
+      page.objs.get(id, resolve, reject)
+    } catch (error) {
+      reject(error)
+    }
+  })
+}
+
+async function encodeImage(imageData) {
+  if (typeof document === 'undefined' || !imageData) return null
+
+  const width = Number(imageData.width)
+  const height = Number(imageData.height)
+
+  if (
+    !Number.isInteger(width) ||
+    !Number.isInteger(height) ||
+    width < 1 ||
+    height < 1 ||
+    width > MAX_IMAGE_DIMENSION ||
+    height > MAX_IMAGE_DIMENSION ||
+    width * height > MAX_IMAGE_PIXELS
+  ) {
+    return null
   }
 
-  const subtype = PDFName.of('Subtype')
-  const imageType = PDFName.of('Image')
-  const width = PDFName.of('Width')
-  const height = PDFName.of('Height')
-  const filter = PDFName.of('Filter')
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
 
-  const seen = new Set()
-  const results = []
-  const skipped = { count: 0, formats: new Set() }
-  const pages = doc.getPages()
-  let imgIdx = 0
+  const context = canvas.getContext('2d')
+  if (!context) return null
 
-  for (let p = 0; p < pages.length; p++) {
-    onProgress?.((p + 1) / (pages.length + 1), `Scanning page ${p + 1}…`)
-    const page = pages[p]
-    const resources = page.node.Resources?.()
-    if (!(resources instanceof PDFDict)) continue
+  try {
+    if (imageData.bitmap) {
+      context.drawImage(imageData.bitmap, 0, 0, width, height)
+    } else if (imageData.data) {
+      const source = imageData.data
+      const pixels = context.createImageData(width, height)
+      const destination = pixels.data
 
-    const xobjects = resources.get(PDFName.of('XObject'))
-    if (!(xobjects instanceof PDFDict)) continue
+      if (imageData.kind === pdfjsLib.ImageKind.RGBA_32BPP) {
+        if (source.length < width * height * 4) return null
+        destination.set(source.subarray(0, width * height * 4))
+      } else if (imageData.kind === pdfjsLib.ImageKind.RGB_24BPP) {
+        if (source.length < width * height * 3) return null
 
-    for (const key of xobjects.keys()) {
-      const ref = xobjects.get(key)
-      const obj = ref?.resolve?.() ?? ref
-      if (!(obj instanceof PDFDict)) continue
-      if (obj.get(subtype) !== imageType) continue
+        for (let src = 0, dest = 0; dest < destination.length; src += 3, dest += 4) {
+          destination[dest] = source[src]
+          destination[dest + 1] = source[src + 1]
+          destination[dest + 2] = source[src + 2]
+          destination[dest + 3] = 255
+        }
+      } else if (imageData.kind === pdfjsLib.ImageKind.GRAYSCALE_1BPP) {
+        if (source.length < Math.ceil((width * height) / 8)) return null
 
-      // Deduplicate by object reference (same image used on multiple pages).
-      const refStr = ref.toString?.() || String(ref)
-      if (seen.has(refStr)) continue
-      seen.add(refStr)
+        for (let pixel = 0; pixel < width * height; pixel += 1) {
+          const bit = (source[pixel >> 3] >> (7 - (pixel & 7))) & 1
+          const value = bit ? 255 : 0
+          const dest = pixel * 4
 
-      const w = obj.get(width)?.asNumber?.() || 0
-      const h = obj.get(height)?.asNumber?.() || 0
-
-      // Try to get the raw stream bytes.
-      const stream = obj instanceof PDFStream ? obj : null
-      if (!stream?.contents) continue
-
-      const rawBytes = stream.contents
-      // Determine format from filter.
-      const filt = obj.get(filter)
-      let ext = 'png'
-      let mime = 'image/png'
-      const filtName = filt?.decodeText?.() || filt?.toString?.() || ''
-      if (/DCTDecode|JPEG/i.test(filtName)) {
-        ext = 'jpg'
-        mime = 'image/jpeg'
-      } else if (/JPXDecode/i.test(filtName)) {
-        ext = 'jp2'
-        mime = 'image/jp2'
-      } else if (/FlateDecode|LZWDecode|RunLengthDecode|CCITTFaxDecode/i.test(filtName)) {
-        // These compressed formats produce raw pixel samples, not a valid image file.
-        // Skip them to avoid emitting corrupt files.
-        skipped.count++
-        skipped.formats.add(filtName.replace(/[^a-zA-Z]/g, ''))
-        continue
+          destination[dest] = value
+          destination[dest + 1] = value
+          destination[dest + 2] = value
+          destination[dest + 3] = 255
+        }
+      } else {
+        return null
       }
 
-      imgIdx++
-      const filename = `image-${String(imgIdx).padStart(3, '0')}.${ext}`
-
-      results.push({
-        blob: new Blob([rawBytes], { type: mime }),
-        filename,
-        width: w,
-        height: h,
-      })
+      context.putImageData(pixels, 0, 0)
+    } else {
+      return null
     }
-  }
 
-  onProgress?.(1, 'Done')
-  return { images: results, skipped }
+    return await new Promise((resolve) => {
+      canvas.toBlob(resolve, 'image/png')
+    })
+  } catch {
+    return null
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
+  }
+}
+
+export async function extractPdfImages(file, onProgress) {
+  onProgress?.(0.05, 'Opening PDF…')
+
+  let pdf
+  const images = []
+  const skipped = { count: 0, formats: new Set() }
+  const seen = new Set()
+  let imageIndex = 0
+
+  try {
+    const data = new Uint8Array(await file.arrayBuffer())
+    pdf = await loadPdf(data)
+
+    const totalPages = pdf.numPages
+
+    for (let pageNumber = 1; pageNumber <= totalPages; pageNumber += 1) {
+      if (images.length >= MAX_IMAGES) break
+
+      onProgress?.(
+        0.1 + (pageNumber / totalPages) * 0.8,
+        `Scanning page ${pageNumber} of ${totalPages}…`,
+      )
+
+      const page = await pdf.getPage(pageNumber)
+
+      try {
+        const operators = await page.getOperatorList()
+
+        for (let index = 0; index < operators.fnArray.length; index += 1) {
+          if (images.length >= MAX_IMAGES) break
+
+          const operator = operators.fnArray[index]
+          const args = operators.argsArray[index]
+
+          let imageData
+          let objectId
+
+          if (operator === pdfjsLib.OPS.paintImageXObject) {
+            objectId = args?.[0]
+
+            if (typeof objectId !== 'string') continue
+            if (seen.has(objectId)) continue
+
+            try {
+              imageData = await getImageObject(page, objectId)
+            } catch {
+              skipped.count += 1
+              skipped.formats.add('Unavailable image object')
+              continue
+            }
+          } else if (operator === pdfjsLib.OPS.paintInlineImageXObject) {
+            imageData = args?.[0]
+          } else {
+            continue
+          }
+
+          if (!imageData) {
+            skipped.count += 1
+            skipped.formats.add('Missing image data')
+            continue
+          }
+
+          if (objectId) seen.add(objectId)
+
+          const blob = await encodeImage(imageData)
+
+          if (!blob) {
+            skipped.count += 1
+            skipped.formats.add('Unsupported image format or dimensions')
+            continue
+          }
+
+          imageIndex += 1
+
+          images.push({
+            blob,
+            filename: `image-${String(imageIndex).padStart(3, '0')}.png`,
+            width: imageData.width,
+            height: imageData.height,
+            pageNumber,
+          })
+        }
+      } finally {
+        page.cleanup()
+      }
+    }
+
+    onProgress?.(1, 'Done')
+
+    return { images, skipped }
+  } catch (error) {
+    throw new Error(
+      'Could not extract images from this PDF. Please check that the PDF is readable.',
+      { cause: error },
+    )
+  } finally {
+    if (pdf) await pdf.destroy()
+  }
 }
