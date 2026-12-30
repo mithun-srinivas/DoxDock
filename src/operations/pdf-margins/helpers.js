@@ -1,4 +1,4 @@
-import { PDFDocument, rgb } from 'pdf-lib'
+import { PDFDocument, degrees, rgb } from 'pdf-lib'
 
 export const MM_TO_PT = 72 / 25.4
 export const IN_TO_PT = 72
@@ -38,6 +38,15 @@ export function resolveMargins(opts = {}) {
 }
 
 /**
+ * Margins are chosen for the page as the reader sees it. Return them for the sides of the
+ * unrotated page, in the order top, right, bottom, left.
+ */
+function toPageSides({ top, right, bottom, left }, rotation) {
+  const shown = [top, right, bottom, left]
+  return shown.map((_, side) => shown[(side + rotation / 90) % 4])
+}
+
+/**
  * Add white margins around every page of a PDF by embedding each page onto a larger white page.
  * Preserves vector content and selectable text.
  *
@@ -66,14 +75,32 @@ export async function addPdfMargins(file, opts = {}, onProgress) {
   out.setProducer('DoxDock')
   out.setCreator('DoxDock — pdf-margins')
 
+  // One call for all pages, so that fonts and images they share are copied only once.
+  const boxes = pages.map((page) => page.getCropBox())
+  const filled = pages.map((page, i) => i).filter((i) => pages[i].node.Contents())
+  const embedded = new Map()
+  if (filled.length) {
+    const copies = await out.embedPages(
+      filled.map((i) => pages[i]),
+      filled.map((i) => {
+        const { x, y, width, height } = boxes[i]
+        return { left: x, bottom: y, right: x + width, top: y + height }
+      }),
+    )
+    copies.forEach((copy, k) => embedded.set(filled[k], copy))
+  }
+
   for (let i = 0; i < pages.length; i++) {
     onProgress?.(0.1 + (i / pages.length) * 0.8, `Adding margins to page ${i + 1} of ${pages.length}…`)
-    const srcPage = pages[i]
-    const { width, height } = srcPage.getSize()
-    const newWidth = width + margins.left + margins.right
-    const newHeight = height + margins.top + margins.bottom
+    const { width, height } = boxes[i]
+    const angle = pages[i].getRotation().angle
+    const rotation = angle % 90 ? 0 : ((angle % 360) + 360) % 360
+    const [top, right, bottom, left] = toPageSides(margins, rotation)
+    const newWidth = width + left + right
+    const newHeight = height + top + bottom
 
     const newPage = out.addPage([newWidth, newHeight])
+    newPage.setRotation(degrees(rotation))
 
     newPage.drawRectangle({
       x: 0,
@@ -83,14 +110,8 @@ export async function addPdfMargins(file, opts = {}, onProgress) {
       color: rgb(1, 1, 1),
     })
 
-    if (srcPage.node.Contents()) {
-      const [embedded] = await out.embedPages([srcPage])
-      newPage.drawPage(embedded, {
-        x: margins.left,
-        y: margins.bottom,
-        width,
-        height,
-      })
+    if (embedded.has(i)) {
+      newPage.drawPage(embedded.get(i), { x: left, y: bottom, width, height })
     }
   }
 
