@@ -236,4 +236,6 @@ export default {
   'image-border.description': 'तस्वीर के चारों ओर रंगीन बॉर्डर और अंदर पैडिंग जोड़ें।',
 
   
+  'meme-generator.name': 'मीम जनरेटर',
+  'meme-generator.description': 'किसी भी तस्वीर पर ऊपर और नीचे मीम टेक्स्ट जोड़ें — 100% ऑफ़लाइन।',
 }
