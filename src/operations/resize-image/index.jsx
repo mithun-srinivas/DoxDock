@@ -53,13 +53,13 @@ export default function ResizeImage() {
     }
   }
 
-  // keep height in sync with width when aspect locked
+  // keep height in sync with width when aspect locked, including after the image is replaced
   useEffect(() => {
     if (mode === 'dimensions' && keepAspect && srcDims && width) {
       setHeight(String(Math.round((srcDims.height / srcDims.width) * Number(width))))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, keepAspect])
+  }, [width, keepAspect, srcDims, mode])
 
   const go = async () => {
     const output = await run((p) =>
