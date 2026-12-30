@@ -59,6 +59,8 @@ export default {
   'exif-viewer.colTag': 'Tag',
   'exif-viewer.colId': 'Hex ID',
   'exif-viewer.colValue': 'Value',
+  'ascii-art.name': 'ASCII Art',
+  'ascii-art.description': 'Turn a photo into monospace ASCII art — copy or download as .txt.',
   done: 'Done — the new file contains no EXIF, GPS, or camera metadata.',
   formats: 'JPEG, PNG, WebP, or AVIF',
   exif: 'JPEG, PNG, WebP, or AVIF — JPEGs often carry GPS location and camera EXIF data',
