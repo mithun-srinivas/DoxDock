@@ -234,6 +234,8 @@ export default {
     'रेंडर करने से पहले स्क्रिप्ट, foreignObject और इवेंट हैंडलर हटा दिए जाते हैं। ऑफ़लाइन सुरक्षा के लिए SVG में संदर्भित बाहरी फ़ॉन्ट या तस्वीरें लोड नहीं की जातीं।',
   'image-border.name': 'तस्वीर पर बॉर्डर लगाएँ',
   'image-border.description': 'तस्वीर के चारों ओर रंगीन बॉर्डर और अंदर पैडिंग जोड़ें।',
-
-  
+  'heic-to-image.name': 'HEIC से JPG / PNG',
+  'heic-to-image.description': 'Apple HEIC/HEIF फ़ोटो को JPEG या PNG में बदलें।',
+  'heic-to-image.notes':
+    'यह आपके ब्राउज़र में ही libheif (WASM) की मदद से डिकोड होता है। मल्टी-इमेज HEIC फ़ाइलों से मुख्य फ़्रेम एक्सपोर्ट होता है।',
 }
