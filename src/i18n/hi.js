@@ -177,6 +177,8 @@ export default {
   'qr-reader.description': 'तस्वीर से QR कोड पढ़ें।',
   'redact-image.name': 'तस्वीर में जानकारी छिपाएँ',
   'redact-image.description': 'संवेदनशील हिस्सों को ढकें।',
+  'redact-pdf.name': 'PDF में जानकारी छिपाएँ',
+  'redact-pdf.description': 'संवेदनशील सामग्री पर काले बक्से खींचें और उन्हें स्थायी रूप से हटाएँ।',
   'remove-background.name': 'पृष्ठभूमि हटाएँ',
   'remove-background.description': 'तस्वीर की पृष्ठभूमि डिवाइस पर ही हटाएँ।',
   'resize-image.name': 'तस्वीर का आकार बदलें',
