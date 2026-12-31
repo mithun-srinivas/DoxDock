@@ -47,7 +47,7 @@ export default defineConfig({
         // The contributor-badge page is a standalone, online-only page; keep its
         // page and its (large, avatar-laden) data file out of the app precache
         // so every user isn't forced to download them.
-        globIgnores: ['**/contributor.html', '**/contributor.data.js'],
+        globIgnores: ['**/contributor.html', '**/contributor.data.js', '**/models/colorize/**'],
         maximumFileSizeToCacheInBytes: 30 * 1024 * 1024,
         // Never fall back to the network for navigations — offline-first.
         navigateFallback: 'index.html',
