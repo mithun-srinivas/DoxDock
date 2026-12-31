@@ -5,4 +5,6 @@ export default {
   category: 'pdf',
   icon: 'fileText',
   order: 11,
+  notes:
+    'Detection is best-effort, so check the result. Scanned pages are not searched, and the output text is not selectable.',
 }
