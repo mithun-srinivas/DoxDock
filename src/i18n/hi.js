@@ -95,6 +95,8 @@ export default {
   'extract-pdf-images.description': 'तस्वीरें अलग-अलग या ZIP में डाउनलोड करें।',
   'extract-text.name': 'टेक्स्ट निकालें',
   'extract-text.description': 'PDF से सादा टेक्स्ट या Markdown निकालें।',
+  'auto-redact-pdf.name': 'PDF से निजी जानकारी हटाएँ',
+  'auto-redact-pdf.description': 'PDF से निजी जानकारी खोजें और स्थायी रूप से हटाएँ।',
   'favicon.name': 'ऐप आइकन बनाएँ',
   'favicon.description': 'एक तस्वीर से फ़ेविकॉन और ICO बनाएँ।',
   'file-hash.name': 'फ़ाइल का हैश जाँचें',
